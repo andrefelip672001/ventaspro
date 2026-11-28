@@ -1,47 +1,60 @@
 # VentasPro
 
 Marketplace de productos y repuestos (Compra · Vende · Crece).
-Versión 0.1: diseño de las 3 pantallas principales con datos de ejemplo.
 
 ## Pantallas
 
 | Ruta | Pantalla |
 | --- | --- |
-| `/` | Inicio con buscador, categorías y repuestos destacados |
-| `/repuesto/` | Ficha del repuesto (compra y WhatsApp) |
-| `/vendedor/` | Panel del vendedor |
+| `/` | Inicio: buscador, categorías, productos recientes |
+| `/buscar/` | Resultados por texto o categoría (`?q=`, `?cat=`) |
+| `/producto/?id=…` | Ficha del producto con botón de WhatsApp |
+| `/ingresar/` | Crear cuenta e iniciar sesión |
+| `/vendedor/` | Panel: tus productos, pausar y eliminar |
+| `/vendedor/nuevo/` | Publicar un producto con fotos |
+
+## Primera vez con Supabase
+
+1. En Supabase abre **SQL Editor → New query**, pega todo el contenido de `supabase/schema.sql` y pulsa **Run**.
+   Crea las tablas, las reglas de seguridad y el almacenamiento de fotos.
+2. En **Authentication → Sign In / Providers → Email**, para probar rápido puedes desactivar
+   **Confirm email** (así no hay que abrir un correo cada vez). Actívalo de nuevo al lanzar.
+3. En **Authentication → URL Configuration** pon como **Site URL**:
+   `https://andrefelip672001.github.io/ventaspro/`
+   y agrega también `http://localhost:3000` en Redirect URLs.
 
 ## Probar en tu computador
 
 ```bash
 npm install
-npm run dev        # abre http://localhost:3000
+npm run dev        # http://localhost:3000
 ```
+
+Los datos de conexión están en `.env` (URL y clave *publishable*, que son públicas).
+**Nunca** pongas ahí la clave *secret*.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio nuevo en GitHub y sube estos archivos a la rama `main`.
-2. En el repositorio: **Settings → Pages → Source: GitHub Actions**.
-3. Cada vez que subas cambios, el sitio se publica solo (`.github/workflows/pages.yml`).
-
-El sitio queda en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+Cada `git push` a `main` publica solo (`.github/workflows/pages.yml`).
+Settings → Pages → Source: **GitHub Actions**.
 
 ## Cambiar de hosting después
 
-La dirección base sale de la variable `NEXT_PUBLIC_BASE_PATH` (ver `next.config.mjs`).
-En Vercel u otro hosting con dominio propio, se deja vacía y no hay que tocar el código.
+La dirección base sale de `NEXT_PUBLIC_BASE_PATH` (ver `next.config.mjs`). En Vercel u otro
+hosting con dominio propio se deja vacía y no hay que tocar el código.
 
-> Nota: GitHub Pages no permite usarse como hosting de un negocio en línea.
-> Sirve para desarrollo y demostración; al lanzar se pasa a un hosting comercial.
+> GitHub Pages no permite usarse como hosting de un negocio en línea. Sirve para
+> desarrollo y demostración; al lanzar se pasa a un hosting comercial.
 
 ## Estructura
 
 - `app/` pantallas
-- `components/` Header, Footer, tarjeta de repuesto, logo
-- `lib/data.ts` datos de ejemplo (se reemplaza por Supabase)
+- `components/` Header, Footer, tarjetas, panel, sesión
+- `lib/` conexión a Supabase, tipos y utilidades
+- `supabase/schema.sql` base de datos
 
 ## Pendiente
 
-- Fotos reales de repuestos y logo definitivo
-- Registro e inicio de sesión (Supabase)
-- Publicar repuestos, buscador por vehículo, carrito y pagos
+- Carrito, pedidos y pagos
+- Calificaciones de vendedores
+- Verificación de vendedores y panel de administración

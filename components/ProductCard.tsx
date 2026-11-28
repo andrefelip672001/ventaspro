@@ -1,32 +1,29 @@
 import Link from "next/link";
-import { ShoppingCart, Star } from "lucide-react";
-import { Icon } from "./Icon";
-import type { Repuesto } from "@/lib/data";
+import { Package } from "lucide-react";
+import type { Producto } from "@/lib/tipos";
 
-export function ProductCard({ r }: { r: Repuesto }) {
+export function ProductCard({ p }: { p: Producto }) {
+  const href = `/producto/?id=${p.id}`;
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-card">
-      <Link
-        href="/repuesto/"
-        className="flex h-36 items-center justify-center bg-surface text-ink-muted"
-        aria-label={`Ver ${r.nombre}`}
-      >
-        {/* Aquí irá la foto real del repuesto */}
-        <Icon name={r.icono} className="h-14 w-14" strokeWidth={1.25} />
+      <Link href={href} className="flex h-36 items-center justify-center overflow-hidden bg-surface text-ink-muted" aria-label={`Ver ${p.titulo}`}>
+        {p.fotos[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.fotos[0]} alt={p.titulo} loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <Package className="h-12 w-12" strokeWidth={1.25} aria-hidden="true" />
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="min-h-[2.5rem] text-sm font-semibold leading-snug">{r.nombre}</h3>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-base font-extrabold text-brand">$ {r.precio.toFixed(2)}</span>
-          <span className="flex items-center gap-1 text-xs text-ink-muted">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            {r.rating.toFixed(1)} ({r.opiniones})
-          </span>
-        </div>
-        <button className="btn-primary mt-3 w-full">
-          <ShoppingCart className="h-4 w-4" /> Agregar al carrito
-        </button>
+        <h3 className="min-h-[2.5rem] text-sm font-semibold leading-snug">{p.titulo}</h3>
+        <p className="mt-1 text-xs text-ink-muted">
+          {p.categorias?.nombre ?? "Producto"} · {p.estado}
+        </p>
+        <p className="mt-2 text-base font-extrabold text-brand">$ {Number(p.precio).toFixed(2)}</p>
+        <Link href={href} className="btn-primary mt-3 w-full">
+          Ver producto
+        </Link>
       </div>
     </article>
   );

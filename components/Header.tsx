@@ -1,19 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, Menu, Search, ShoppingCart, X } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { Logo } from "./Logo";
+import { useAuth } from "./AuthProvider";
 
 const enlaces = [
-  { href: "/", texto: "Inicio", activo: true },
-  { href: "/#categorias", texto: "Categorías", menu: true },
+  { href: "/", texto: "Inicio" },
+  { href: "/buscar/", texto: "Categorías", menu: true },
   { href: "/vendedor/", texto: "Vendedores" },
   { href: "/#ayuda", texto: "Ayuda", menu: true },
 ];
 
 export function Header({ activo = "Inicio" }: { activo?: string }) {
   const [abierto, setAbierto] = useState(false);
+  const { user, salir } = useAuth();
+  const router = useRouter();
+
+  const cerrarSesion = async () => {
+    await salir();
+    setAbierto(false);
+    router.push("/");
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
@@ -36,15 +46,23 @@ export function Header({ activo = "Inicio" }: { activo?: string }) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <button className="rounded-lg p-2 hover:bg-surface" aria-label="Buscar">
+          <Link href="/buscar/" className="rounded-lg p-2 hover:bg-surface" aria-label="Buscar">
             <Search className="h-5 w-5" />
-          </button>
-          <button className="rounded-lg p-2 hover:bg-surface" aria-label="Carrito">
-            <ShoppingCart className="h-5 w-5" />
-          </button>
-          <Link href="/vendedor/" className="btn-primary hidden sm:inline-flex">
-            Ingresar
           </Link>
+          {user ? (
+            <>
+              <Link href="/vendedor/" className="btn-primary hidden sm:inline-flex">
+                Mi panel
+              </Link>
+              <button onClick={cerrarSesion} className="btn-outline hidden sm:inline-flex">
+                Salir
+              </button>
+            </>
+          ) : (
+            <Link href="/ingresar/" className="btn-primary hidden sm:inline-flex">
+              Ingresar
+            </Link>
+          )}
           <button
             className="rounded-lg p-2 hover:bg-surface md:hidden"
             onClick={() => setAbierto((v) => !v)}
@@ -69,9 +87,20 @@ export function Header({ activo = "Inicio" }: { activo?: string }) {
                 {e.texto}
               </Link>
             ))}
-            <Link href="/vendedor/" className="btn-primary my-3" onClick={() => setAbierto(false)}>
-              Ingresar
-            </Link>
+            {user ? (
+              <>
+                <Link href="/vendedor/" className="btn-primary mt-3" onClick={() => setAbierto(false)}>
+                  Mi panel
+                </Link>
+                <button onClick={cerrarSesion} className="btn-outline mb-3 mt-2">
+                  Salir
+                </button>
+              </>
+            ) : (
+              <Link href="/ingresar/" className="btn-primary my-3" onClick={() => setAbierto(false)}>
+                Ingresar
+              </Link>
+            )}
           </div>
         </nav>
       )}
