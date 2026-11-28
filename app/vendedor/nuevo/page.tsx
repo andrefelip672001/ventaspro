@@ -23,9 +23,20 @@ function Formulario() {
   const [fotos, setFotos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [errorCats, setErrorCats] = useState("");
 
   useEffect(() => {
-    supabase.from("categorias").select("id,slug,nombre").order("orden").then(({ data }) => setCats((data ?? []) as CategoriaDB[]));
+    supabase
+      .from("categorias")
+      .select("id,slug,nombre")
+      .order("orden")
+      .then(({ data, error }) => {
+        if (error || !data || data.length === 0) {
+          setErrorCats(
+            "No se pudieron cargar las categorías. Falta ejecutar el script supabase/schema.sql en el SQL Editor de Supabase.",
+          );
+        } else setCats(data as CategoriaDB[]);
+      });
   }, []);
 
   useEffect(() => {
@@ -136,6 +147,7 @@ function Formulario() {
               <input className={campo} type="number" min="0" step="1" value={f.stock} onChange={cambiar("stock")} required />
             </label>
           </div>
+          {errorCats && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{errorCats}</p>}
           <label className={etiqueta}>Descripción
             <textarea className={campo} rows={4} value={f.descripcion} onChange={cambiar("descripcion")} placeholder="Detalles, garantía, forma de entrega…" />
           </label>
