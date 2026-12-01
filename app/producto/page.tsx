@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight, Home, MessageCircle, Package, Store } from "lucide-react";
+import { ChevronRight, Home, MapPin, Package, ShieldCheck, Store } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
-import { SELECT_PRODUCTO, enlaceWhatsApp, textoCompatibilidad, type Producto } from "@/lib/tipos";
+import { SELECT_PRODUCTO, claveProducto, nombreTienda, textoCompatibilidad, type Producto } from "@/lib/tipos";
 
 function Detalle() {
   const id = useSearchParams().get("id");
   const [p, setP] = useState<Producto | null>(null);
   const [estado, setEstado] = useState<"cargando" | "ok" | "nada">("cargando");
   const [foto, setFoto] = useState(0);
+  const [ofertas, setOfertas] = useState<Producto[]>([]);
 
   useEffect(() => {
     if (!id) {
@@ -33,6 +34,24 @@ function Detalle() {
       });
   }, [id]);
 
+  // Otros vendedores que ofrecen el mismo producto.
+  useEffect(() => {
+    if (!p) return;
+    const patron = p.titulo.replace(/[\\%_]/g, (c) => `\\${c}`);
+    supabase
+      .from("productos")
+      .select(SELECT_PRODUCTO)
+      .eq("activo", true)
+      .ilike("titulo", `%${patron}%`)
+      .order("precio", { ascending: true })
+      .limit(30)
+      .then(({ data }) => {
+        const clave = claveProducto(p);
+        const lista = ((data ?? []) as unknown as Producto[]).filter((x) => claveProducto(x) === clave);
+        setOfertas(lista.some((x) => x.id === p.id) ? lista : [...lista, p].sort((a, b) => Number(a.precio) - Number(b.precio)));
+      });
+  }, [p]);
+
   if (estado === "cargando") return <p className="py-10 text-sm text-ink-muted">Cargando…</p>;
   if (estado === "nada" || !p)
     return (
@@ -42,11 +61,9 @@ function Detalle() {
       </div>
     );
 
-  const tienda = p.profiles?.nombre_tienda || p.profiles?.nombre || "Vendedor";
+  const tienda = nombreTienda(p);
   const compat = textoCompatibilidad(p);
-  const wa = p.profiles?.whatsapp
-    ? enlaceWhatsApp(p.profiles.whatsapp, `Hola, me interesa: ${p.titulo} ($${Number(p.precio).toFixed(2)}) que vi en VentasPro`)
-    : null;
+  const minimo = ofertas.length ? Math.min(...ofertas.map((o) => Number(o.precio))) : Number(p.precio);
 
   return (
     <>
@@ -116,21 +133,17 @@ function Detalle() {
           </div>
 
           <div className="mt-4">
-            {wa ? (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white hover:bg-green-700"
-              >
-                <MessageCircle className="h-5 w-5" /> Comprar por WhatsApp
-              </a>
-            ) : (
-              <p className="rounded-lg bg-surface p-3 text-sm text-ink-muted">
-                Este vendedor aún no agregó su WhatsApp.
-              </p>
-            )}
-            <p className="mt-2 text-xs text-ink-muted">El pago en línea se activará pronto.</p>
+            <button
+              type="button"
+              disabled
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white opacity-60"
+            >
+              Comprar · próximamente
+            </button>
+            <p className="mt-3 flex items-start gap-2 rounded-lg bg-surface p-3 text-xs text-ink-muted">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              Pago protegido: AKOMO retiene tu dinero y solo lo entrega al vendedor cuando confirmas que recibiste tu pedido.
+            </p>
           </div>
 
           {p.descripcion && (
@@ -141,6 +154,40 @@ function Detalle() {
           )}
         </div>
       </div>
+
+      {ofertas.length > 1 && (
+        <section className="mt-8" aria-label="Otras ofertas">
+          <h2 className="text-lg font-extrabold">Compara {ofertas.length} vendedores</h2>
+          <p className="text-xs text-ink-muted">Todos ofrecen este producto. Elige el que más te convenga.</p>
+          <ul className="mt-3 space-y-2">
+            {ofertas.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/producto/?id=${o.id}`}
+                  className={`flex items-center gap-3 rounded-xl border p-3 ${o.id === p.id ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface">
+                    <Store className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm">
+                    <span className="block truncate font-semibold">{nombreTienda(o)}</span>
+                    <span className="flex items-center gap-1 text-xs text-ink-muted">
+                      <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" /> <span className="truncate">{o.profiles?.ciudad ?? "—"} · <span className="capitalize">{o.estado}</span></span>
+                    </span>
+                    {o.id === p.id && <span className="block text-[11px] font-semibold text-brand">Estás viendo esta oferta</span>}
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-lg font-extrabold text-brand">$ {Number(o.precio).toFixed(2)}</span>
+                    {Number(o.precio) === minimo && (
+                      <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white">Más barato</span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -148,7 +195,7 @@ function Detalle() {
 export default function Producto() {
   return (
     <>
-      <Header activo="" />
+      <Header />
       <main className="container-page py-6">
         <Suspense fallback={<p className="py-10 text-sm text-ink-muted">Cargando…</p>}>
           <Detalle />

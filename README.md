@@ -1,14 +1,16 @@
-# VentasPro
+# AKOMO
 
-Marketplace de productos y repuestos (Compra · Vende · Crece).
+Marketplace de Santo Domingo, una marca de Grupo Losant S.A.S.
+**Tú buscas. Ellos compiten. Tú ganas.**
 
 ## Pantallas
 
 | Ruta | Pantalla |
 | --- | --- |
-| `/` | Inicio: buscador, categorías, productos recientes |
-| `/buscar/` | Resultados por texto o categoría (`?q=`, `?cat=`) |
-| `/producto/?id=…` | Ficha del producto con botón de WhatsApp |
+| `/` | Inicio: banners, categorías, productos recientes |
+| `/buscar/` | Resultados por texto o categoría, ordenados por precio (`?q=`, `?cat=`) |
+| `/categorias/` | Todas las categorías |
+| `/producto/?id=…` | Ficha del producto y comparación de vendedores |
 | `/ingresar/` | Crear cuenta e iniciar sesión |
 | `/vendedor/` | Panel: tus productos, pausar y eliminar |
 | `/vendedor/nuevo/` | Publicar un producto con fotos |

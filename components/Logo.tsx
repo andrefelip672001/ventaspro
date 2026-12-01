@@ -1,23 +1,21 @@
 import Link from "next/link";
+import { LEMA } from "@/lib/data";
 
-export function Logo({ light = false, size = "md" }: { light?: boolean; size?: "sm" | "md" }) {
+export function Logo({ light = false, size = "md", lema = false }: { light?: boolean; size?: "sm" | "md"; lema?: boolean }) {
   const big = size === "md";
+  const fondo = light ? "#FFFFFF" : "#D61F26";
+  const trazo = light ? "#D61F26" : "#FFFFFF";
   return (
-    <Link href="/" className="inline-flex flex-col leading-none" aria-label="VentasPro, inicio">
-      <span className={`flex items-end gap-1.5 font-extrabold italic tracking-tight ${big ? "text-3xl" : "text-2xl"}`}>
-        <svg viewBox="0 0 48 20" className={big ? "h-5 w-12" : "h-4 w-10"} aria-hidden="true">
-          <path
-            d="M2 15c2-6 7-9 14-9h10c6 0 10 3 14 9h-6a5 5 0 0 0-10 0H18a5 5 0 0 0-10 0z"
-            fill="#D61F26"
-          />
+    <Link href="/" className="inline-flex flex-col leading-none" aria-label="AKOMO, inicio">
+      <span className="flex items-center gap-2">
+        <svg viewBox="0 0 32 32" className={big ? "h-8 w-8" : "h-7 w-7"} aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill={fondo} />
+          <path d="M8 24 16 8l8 16" fill="none" stroke={trazo} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M11.8 19h8.4" stroke={trazo} strokeWidth="3" strokeLinecap="round" />
         </svg>
-        <span className={light ? "text-white" : "text-ink"}>
-          Ventas<span className="text-brand">Pro</span>
-        </span>
+        <span className={`font-black tracking-[0.12em] ${big ? "text-2xl" : "text-xl"} ${light ? "text-white" : "text-ink"}`}>AKOMO</span>
       </span>
-      <span className={`mt-1 text-[11px] font-medium ${light ? "text-white/80" : "text-ink-muted"}`}>
-        Compra · Vende · Crece
-      </span>
+      {lema && <span className={`mt-2 text-[11px] font-medium ${light ? "text-white/80" : "text-ink-muted"}`}>{LEMA}</span>}
     </Link>
   );
 }

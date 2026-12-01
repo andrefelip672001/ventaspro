@@ -19,7 +19,7 @@ function Formulario() {
     titulo: "", descripcion: "", precio: "", stock: "1", estado: "nuevo", categoria_id: "",
     marca: "", modelo: "", anio_desde: "", anio_hasta: "", numero_parte: "",
   });
-  const [perfil, setPerfil] = useState({ nombre_tienda: "", whatsapp: "", ciudad: "" });
+  const [perfil, setPerfil] = useState({ nombre_tienda: "", telefono: "", ciudad: "Santo Domingo" });
   const [fotos, setFotos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -28,12 +28,12 @@ function Formulario() {
   useEffect(() => {
     supabase
       .from("categorias")
-      .select("id,slug,nombre")
+      .select("id,slug,nombre,padre_id")
       .order("orden")
       .then(({ data, error }) => {
         if (error || !data || data.length === 0) {
           setErrorCats(
-            "No se pudieron cargar las categorías. Falta ejecutar el script supabase/schema.sql en el SQL Editor de Supabase.",
+            `No se pudieron cargar las categorías${error ? ` (${error.message})` : " (la tabla está vacía)"}. Revisa el script supabase/schema.sql en el SQL Editor de Supabase.`,
           );
         } else setCats(data as CategoriaDB[]);
       });
@@ -43,11 +43,19 @@ function Formulario() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("nombre_tienda,whatsapp,ciudad")
+      .select("nombre_tienda,ciudad")
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => {
-        if (data) setPerfil({ nombre_tienda: data.nombre_tienda ?? "", whatsapp: data.whatsapp ?? "", ciudad: data.ciudad ?? "" });
+        if (data) setPerfil((s) => ({ ...s, nombre_tienda: data.nombre_tienda ?? "", ciudad: data.ciudad ?? s.ciudad }));
+      });
+    supabase
+      .from("perfiles_privados")
+      .select("telefono")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.telefono) setPerfil((s) => ({ ...s, telefono: data.telefono }));
       });
   }, [user]);
 
@@ -64,8 +72,8 @@ function Formulario() {
     e.preventDefault();
     if (!user) return;
     setError("");
-    if (!perfil.whatsapp.trim()) {
-      setError("Escribe tu WhatsApp para que los compradores puedan contactarte.");
+    if (!perfil.telefono.trim()) {
+      setError("Escribe tu teléfono: AKOMO lo usa para coordinar la entrega. No se muestra a los compradores.");
       return;
     }
     setEnviando(true);
@@ -73,10 +81,15 @@ function Formulario() {
       const { error: ePerfil } = await supabase.from("profiles").upsert({
         id: user.id,
         nombre_tienda: perfil.nombre_tienda.trim() || null,
-        whatsapp: perfil.whatsapp.trim(),
         ciudad: perfil.ciudad.trim() || null,
       });
       if (ePerfil) throw ePerfil;
+      const { error: ePriv } = await supabase.from("perfiles_privados").upsert({
+        id: user.id,
+        telefono: perfil.telefono.trim(),
+        updated_at: new Date().toISOString(),
+      });
+      if (ePriv) throw ePriv;
 
       const urls: string[] = [];
       for (const foto of fotos) {
@@ -112,13 +125,28 @@ function Formulario() {
     }
   }
 
+  // Categorías agrupadas: las principales con subcategorías se muestran como grupo.
+  const principales = cats.filter((c) => !c.padre_id);
+  const opcionesCategoria = principales.map((c) => {
+    const hijas = cats.filter((h) => h.padre_id === c.id);
+    if (hijas.length === 0) return <option key={c.id} value={c.id}>{c.nombre}</option>;
+    return (
+      <optgroup key={c.id} label={c.nombre}>
+        <option value={c.id}>Otros de {c.nombre}</option>
+        {hijas.map((h) => <option key={h.id} value={h.id}>{h.nombre}</option>)}
+      </optgroup>
+    );
+  });
+  const elegida = cats.find((c) => String(c.id) === f.categoria_id);
+  const esVehiculo = !!elegida && (elegida.slug === "vehiculos" || cats.find((c) => c.id === elegida.padre_id)?.slug === "vehiculos");
+
   const campo = "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-brand";
   const etiqueta = "block text-sm font-medium";
 
   return (
     <>
       <h1 className="text-2xl font-extrabold">Publicar producto</h1>
-      <p className="text-sm text-ink-muted">Completa los datos. Los campos de vehículo son opcionales (solo para repuestos).</p>
+      <p className="text-sm text-ink-muted">Los compradores verán tu producto junto al de otros vendedores: un buen precio y buenas fotos te ayudan a ganar la venta.</p>
 
       <form onSubmit={publicar} className="mt-5 max-w-2xl space-y-6">
         <section className="space-y-3 rounded-xl border border-line bg-white p-4 shadow-card">
@@ -130,7 +158,7 @@ function Formulario() {
             <label className={etiqueta}>Categoría
               <select className={campo} value={f.categoria_id} onChange={cambiar("categoria_id")} required>
                 <option value="">Elige una…</option>
-                {cats.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {opcionesCategoria}
               </select>
             </label>
             <label className={etiqueta}>Estado
@@ -176,8 +204,8 @@ function Formulario() {
           </ul>
         </section>
 
-        <section className="space-y-3 rounded-xl border border-line bg-white p-4 shadow-card">
-          <h2 className="text-sm font-bold">Compatibilidad (solo repuestos)</h2>
+        {esVehiculo && <section className="space-y-3 rounded-xl border border-line bg-white p-4 shadow-card">
+          <h2 className="text-sm font-bold">Compatibilidad del repuesto</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={etiqueta}>Marca del vehículo
               <input className={campo} value={f.marca} onChange={cambiar("marca")} placeholder="Toyota" />
@@ -195,7 +223,7 @@ function Formulario() {
           <label className={etiqueta}>Número de parte
             <input className={campo} value={f.numero_parte} onChange={cambiar("numero_parte")} />
           </label>
-        </section>
+        </section>}
 
         <section className="space-y-3 rounded-xl border border-line bg-white p-4 shadow-card">
           <h2 className="text-sm font-bold">Tu tienda</h2>
@@ -204,13 +232,13 @@ function Formulario() {
               <input className={campo} value={perfil.nombre_tienda} onChange={(e) => setPerfil((s) => ({ ...s, nombre_tienda: e.target.value }))} placeholder="Opcional" />
             </label>
             <label className={etiqueta}>Ciudad
-              <input className={campo} value={perfil.ciudad} onChange={(e) => setPerfil((s) => ({ ...s, ciudad: e.target.value }))} placeholder="Quito" />
+              <input className={campo} value={perfil.ciudad} onChange={(e) => setPerfil((s) => ({ ...s, ciudad: e.target.value }))} placeholder="Santo Domingo" />
             </label>
           </div>
-          <label className={etiqueta}>WhatsApp
-            <input className={campo} type="tel" value={perfil.whatsapp} onChange={(e) => setPerfil((s) => ({ ...s, whatsapp: e.target.value }))} required placeholder="0991234567 o 593991234567" />
+          <label className={etiqueta}>Teléfono de contacto
+            <input className={campo} type="tel" value={perfil.telefono} onChange={(e) => setPerfil((s) => ({ ...s, telefono: e.target.value }))} required placeholder="0991234567" />
           </label>
-          <p className="text-xs text-ink-muted">Este número se muestra a los compradores en tus productos.</p>
+          <p className="text-xs text-ink-muted">Es privado: solo lo usa AKOMO para coordinar la entrega. Los compradores no lo ven.</p>
         </section>
 
         {error && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}

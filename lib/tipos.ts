@@ -1,6 +1,7 @@
 export type Producto = {
   id: string;
   vendedor_id: string;
+  categoria_id?: number | null;
   titulo: string;
   descripcion: string | null;
   precio: number;
@@ -18,19 +19,27 @@ export type Producto = {
   profiles?: {
     nombre: string | null;
     nombre_tienda: string | null;
-    whatsapp: string | null;
     ciudad: string | null;
   } | null;
 };
 
-export type CategoriaDB = { id: number; slug: string; nombre: string };
+export type CategoriaDB = { id: number; slug: string; nombre: string; padre_id: number | null };
 
-export const SELECT_PRODUCTO = "*, categorias(nombre,slug), profiles(nombre,nombre_tienda,whatsapp,ciudad)";
+// El teléfono del vendedor es privado: no se pide aquí.
+export const SELECT_PRODUCTO = "*, categorias(nombre,slug), profiles(nombre,nombre_tienda,ciudad)";
 
-export function enlaceWhatsApp(numero: string, texto: string) {
-  let d = numero.replace(/\D/g, "");
-  if (d.startsWith("0")) d = "593" + d.slice(1); // número local de Ecuador
-  return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
+export function nombreTienda(p: Producto) {
+  return p.profiles?.nombre_tienda || p.profiles?.nombre || "Vendedor";
+}
+
+// Clave para reconocer que dos publicaciones son el mismo producto (mismo título y marca, sin tildes ni mayúsculas).
+export function claveProducto(p: Pick<Producto, "titulo" | "marca">) {
+  return `${p.titulo} ${p.marca ?? ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 export function textoCompatibilidad(p: Producto) {

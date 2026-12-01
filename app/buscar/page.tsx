@@ -1,26 +1,41 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ArrowUpDown } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { ProductGrid } from "@/components/ProductGrid";
-import { HeroSearch } from "@/components/HeroSearch";
-import { categorias } from "@/lib/data";
+import { ProductGrid, type Orden } from "@/components/ProductGrid";
+import { nombreCategoria } from "@/lib/data";
 
 function Resultados() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("cat") ?? "";
-  const nombreCat = categorias.find((c) => c.id === cat)?.nombre;
+  const [orden, setOrden] = useState<Orden>(q ? "precio_asc" : "recientes");
+  const nombreCat = nombreCategoria(cat);
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold">
-        {q ? `Resultados para “${q}”` : nombreCat ? nombreCat : "Todos los productos"}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold">
+            {q ? `Resultados para “${q}”` : nombreCat ?? "Todos los productos"}
+          </h1>
+          {q && <p className="text-xs text-ink-muted">Todos los vendedores que ofrecen lo que buscas.</p>}
+        </div>
+        <label className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
+          <ArrowUpDown className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          <span className="sr-only">Ordenar por</span>
+          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="bg-transparent text-sm font-medium outline-none">
+            <option value="precio_asc">Menor precio</option>
+            <option value="precio_desc">Mayor precio</option>
+            <option value="recientes">Más recientes</option>
+          </select>
+        </label>
+      </div>
       <div className="mt-4">
-        <ProductGrid q={q} cat={cat} limite={48} />
+        <ProductGrid q={q} cat={cat} limite={48} orden={orden} />
       </div>
     </>
   );
@@ -29,14 +44,11 @@ function Resultados() {
 export default function Buscar() {
   return (
     <>
-      <Header activo="Categorías" />
-      <main className="container-page py-6">
-        <HeroSearch />
-        <div className="mt-6">
-          <Suspense fallback={<p className="text-sm text-ink-muted">Cargando…</p>}>
-            <Resultados />
-          </Suspense>
-        </div>
+      <Header />
+      <main className="container-page py-5">
+        <Suspense fallback={<p className="text-sm text-ink-muted">Cargando…</p>}>
+          <Resultados />
+        </Suspense>
       </main>
       <Footer />
     </>
