@@ -12,6 +12,7 @@ function Contenido() {
   const { user } = useAuth();
   const [items, setItems] = useState<Producto[] | null>(null);
   const [error, setError] = useState("");
+  const [nPedidos, setNPedidos] = useState(0);
 
   const cargar = useCallback(async () => {
     if (!user) return;
@@ -27,6 +28,15 @@ function Contenido() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("pedidos")
+      .select("id", { count: "exact", head: true })
+      .eq("vendedor_id", user.id)
+      .then(({ count }) => setNPedidos(count ?? 0));
+  }, [user]);
 
   async function alternar(p: Producto) {
     const { error } = await supabase.from("productos").update({ activo: !p.activo }).eq("id", p.id);
@@ -44,7 +54,7 @@ function Contenido() {
   const activos = items?.filter((p) => p.activo).length ?? 0;
   const metricas = [
     { id: "pub", etiqueta: "Publicaciones activas", valor: String(activos), Icono: Box },
-    { id: "ped", etiqueta: "Pedidos recibidos", valor: "0", Icono: ShoppingCart },
+    { id: "ped", etiqueta: "Pedidos recibidos", valor: String(nPedidos), Icono: ShoppingCart },
     { id: "ven", etiqueta: "Ventas totales", valor: "$ 0.00", Icono: DollarSign },
     { id: "sal", etiqueta: "Saldo disponible", valor: "$ 0.00", Icono: Wallet },
   ];
@@ -70,7 +80,7 @@ function Contenido() {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-ink-muted">Pedidos, ventas y saldo se activan en la siguiente etapa (pagos).</p>
+      <p className="mt-2 text-xs text-ink-muted">Ventas y saldo se activan con el pago en línea (siguiente etapa).</p>
 
       <section className="mt-6 rounded-xl border border-line bg-white p-4 shadow-card">
         <h2 className="mb-3 text-sm font-bold">Tus productos</h2>

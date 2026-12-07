@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
+import { CarritoProvider } from "@/lib/carrito";
 import { TabBar } from "@/components/TabBar";
 
 export const metadata: Metadata = {
@@ -19,8 +20,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body className="pb-16 md:pb-0">
         <AuthProvider>
-          {children}
-          <TabBar />
+          <CarritoProvider>
+            {children}
+            <TabBar />
+          </CarritoProvider>
         </AuthProvider>
       </body>
     </html>

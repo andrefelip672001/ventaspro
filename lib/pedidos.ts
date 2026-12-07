@@ -1,0 +1,57 @@
+export type EstadoPedido =
+  | "pendiente" | "pagado" | "preparando" | "listo" | "en_camino" | "entregado" | "completado" | "cancelado";
+
+export type ItemPedido = { id: number; titulo: string; precio: number; cantidad: number; foto: string | null; producto_id: string | null };
+
+export type Pedido = {
+  id: string;
+  numero: number;
+  comprador_id: string;
+  vendedor_id: string;
+  estado: EstadoPedido;
+  total: number;
+  created_at: string;
+  pedido_items?: ItemPedido[];
+  vendedor?: { nombre: string | null; nombre_tienda: string | null } | null;
+  comprador?: { nombre: string | null } | null;
+};
+
+export const SELECT_PEDIDO =
+  "*, pedido_items(*), vendedor:profiles!vendedor_id(nombre,nombre_tienda), comprador:profiles!comprador_id(nombre)";
+
+export const ESTADOS: Record<EstadoPedido, { texto: string; color: string }> = {
+  pendiente: { texto: "Pendiente de pago", color: "bg-amber-100 text-amber-800" },
+  pagado: { texto: "Pagado", color: "bg-blue-100 text-blue-800" },
+  preparando: { texto: "Preparando", color: "bg-blue-100 text-blue-800" },
+  listo: { texto: "Listo para recoger", color: "bg-indigo-100 text-indigo-800" },
+  en_camino: { texto: "En camino", color: "bg-indigo-100 text-indigo-800" },
+  entregado: { texto: "Entregado", color: "bg-green-100 text-green-800" },
+  completado: { texto: "Completado", color: "bg-green-100 text-green-800" },
+  cancelado: { texto: "Cancelado", color: "bg-gray-200 text-gray-700" },
+};
+
+export const PASOS: EstadoPedido[] = ["pendiente", "pagado", "preparando", "listo", "en_camino", "entregado", "completado"];
+
+export const dinero = (n: number | string) => `$ ${Number(n).toFixed(2)}`;
+
+export function fecha(iso: string) {
+  return new Date(iso).toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// Traduce los errores que lanza la base de datos a mensajes para la persona.
+export function mensajeError(e: unknown) {
+  const m = (e instanceof Error ? e.message : (e as { message?: string })?.message) ?? "";
+  const mapa: [string, string][] = [
+    ["CONTACTO_EXTERNO", "Por tu seguridad, en el chat no se pueden compartir teléfonos, enlaces ni correos. Toda la conversación se queda en AKOMO."],
+    ["SIN_SESION", "Inicia sesión para continuar."],
+    ["FALTAN_DATOS", "Completa tu dirección y tu teléfono."],
+    ["CARRITO_VACIO", "Tu carrito está vacío."],
+    ["PRODUCTO_NO_DISPONIBLE", "Uno de los productos ya no está disponible. Quítalo del carrito e intenta de nuevo."],
+    ["PRODUCTO_PROPIO", "No puedes comprar tus propios productos."],
+    ["SIN_STOCK", "No hay stock suficiente de uno de los productos. Baja la cantidad e intenta de nuevo."],
+    ["TRANSICION_NO_PERMITIDA", "Ese cambio de estado no está permitido ahora."],
+    ["NO_ENCONTRADO", "No encontramos el pedido."],
+  ];
+  for (const [k, v] of mapa) if (m.includes(k)) return v;
+  return m ? `Algo salió mal: ${m}` : "Algo salió mal. Intenta de nuevo.";
+}

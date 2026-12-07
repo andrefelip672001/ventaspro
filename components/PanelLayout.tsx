@@ -10,7 +10,7 @@ import { useAuth } from "./AuthProvider";
 const menu = [
   { id: "panel", texto: "Panel Principal", Icono: LayoutDashboard, href: "/vendedor/" },
   { id: "nuevo", texto: "Publicar producto", Icono: PlusCircle, href: "/vendedor/nuevo/" },
-  { id: "pedidos", texto: "Pedidos", Icono: Receipt },
+  { id: "pedidos", texto: "Pedidos", Icono: Receipt, href: "/vendedor/pedidos/" },
   { id: "ventas", texto: "Ventas", Icono: TrendingUp },
   { id: "saldo", texto: "Mi Saldo", Icono: Wallet },
   { id: "config", texto: "Configuración", Icono: Settings },

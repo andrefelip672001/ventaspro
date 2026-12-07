@@ -18,6 +18,20 @@ function traducir(mensaje: string) {
   return mensaje;
 }
 
+// Después de ingresar, vuelve a donde estaba la persona (ej. el carrito); si no, a su cuenta.
+function destino() {
+  try {
+    const v = localStorage.getItem("akomo_volver");
+    if (v) {
+      localStorage.removeItem("akomo_volver");
+      return v;
+    }
+  } catch {
+    /* ignorar */
+  }
+  return "/cuenta/";
+}
+
 export default function Ingresar() {
   const router = useRouter();
   const { user, cargando } = useAuth();
@@ -30,7 +44,7 @@ export default function Ingresar() {
   const [aviso, setAviso] = useState("");
 
   useEffect(() => {
-    if (!cargando && user) router.replace("/vendedor/");
+    if (!cargando && user) router.replace(destino());
   }, [cargando, user, router]);
 
   async function enviar(e: FormEvent) {
@@ -46,7 +60,7 @@ export default function Ingresar() {
       if (modo === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email: correo, password: clave });
         if (error) throw error;
-        router.push("/vendedor/");
+        // La redirección la hace el efecto de arriba cuando la sesión queda lista.
       } else {
         const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
         const { data, error } = await supabase.auth.signUp({
@@ -54,13 +68,11 @@ export default function Ingresar() {
           password: clave,
           options: {
             data: { nombre },
-            emailRedirectTo: `${window.location.origin}${base}/vendedor/`,
+            emailRedirectTo: `${window.location.origin}${base}/cuenta/`,
           },
         });
         if (error) throw error;
-        if (data.session) {
-          router.push("/vendedor/");
-        } else {
+        if (!data.session) {
           setAviso("Cuenta creada. Te enviamos un correo: ábrelo y pulsa el enlace para confirmarla.");
         }
       }

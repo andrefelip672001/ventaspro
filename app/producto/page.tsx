@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight, Home, MapPin, Package, ShieldCheck, Store } from "lucide-react";
+import { Check, ChevronRight, Home, MapPin, Package, ShieldCheck, ShoppingCart, Store } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { useCarrito } from "@/lib/carrito";
 import { SELECT_PRODUCTO, claveProducto, nombreTienda, textoCompatibilidad, type Producto } from "@/lib/tipos";
 
 function Detalle() {
@@ -15,6 +17,9 @@ function Detalle() {
   const [estado, setEstado] = useState<"cargando" | "ok" | "nada">("cargando");
   const [foto, setFoto] = useState(0);
   const [ofertas, setOfertas] = useState<Producto[]>([]);
+  const { user } = useAuth();
+  const { agregar, items } = useCarrito();
+  const [agregado, setAgregado] = useState(false);
 
   useEffect(() => {
     if (!id) {
@@ -133,13 +138,35 @@ function Detalle() {
           </div>
 
           <div className="mt-4">
-            <button
-              type="button"
-              disabled
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white opacity-60"
-            >
-              Comprar · próximamente
-            </button>
+            {p.vendedor_id === user?.id ? (
+              <p className="rounded-lg bg-surface p-3 text-sm text-ink-muted">Esta es tu publicación.</p>
+            ) : p.stock <= 0 ? (
+              <p className="rounded-lg bg-surface p-3 text-sm font-semibold text-brand">Agotado</p>
+            ) : (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    agregar({ id: p.id, titulo: p.titulo, precio: Number(p.precio), foto: p.fotos[0] ?? null, vendedor_id: p.vendedor_id, tienda, stock: p.stock });
+                    setAgregado(true);
+                    setTimeout(() => setAgregado(false), 2000);
+                  }}
+                  className="btn-outline flex-1 py-3 text-base"
+                >
+                  {agregado ? <><Check className="h-5 w-5 text-green-600" /> Agregado</> : <><ShoppingCart className="h-5 w-5" /> Al carrito</>}
+                </button>
+                <Link
+                  href="/carrito/"
+                  onClick={() => {
+                    if (!items.some((x) => x.id === p.id))
+                      agregar({ id: p.id, titulo: p.titulo, precio: Number(p.precio), foto: p.fotos[0] ?? null, vendedor_id: p.vendedor_id, tienda, stock: p.stock });
+                  }}
+                  className="btn-primary flex-1 py-3 text-base"
+                >
+                  Comprar ahora
+                </Link>
+              </div>
+            )}
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-surface p-3 text-xs text-ink-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               Pago protegido: AKOMO retiene tu dinero y solo lo entrega al vendedor cuando confirmas que recibiste tu pedido.
