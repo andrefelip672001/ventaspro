@@ -10,6 +10,9 @@ export type Pedido = {
   vendedor_id: string;
   estado: EstadoPedido;
   total: number;
+  comision: number | null;
+  neto_vendedor: number | null;
+  repartidor: string | null;
   created_at: string;
   pedido_items?: ItemPedido[];
   vendedor?: { nombre: string | null; nombre_tienda: string | null } | null;
@@ -51,6 +54,15 @@ export function mensajeError(e: unknown) {
     ["SIN_STOCK", "No hay stock suficiente de uno de los productos. Baja la cantidad e intenta de nuevo."],
     ["TRANSICION_NO_PERMITIDA", "Ese cambio de estado no está permitido ahora."],
     ["NO_ENCONTRADO", "No encontramos el pedido."],
+    ["MONTO_INCORRECTO", "El monto del pago no coincide con el pedido."],
+    ["PAGO_SIMULADO_APAGADO", "El pago de prueba ya no está disponible."],
+    ["FALTAN_DATOS_COBRO", "Completa tus datos de cobro (banco, cuenta, titular y documento) antes de retirar."],
+    ["RETIRO_MINIMO", "El retiro mínimo es de $ 5.00."],
+    ["SALDO_INSUFICIENTE", "No tienes saldo disponible suficiente para ese monto."],
+    ["SIN_PERMISO", "No tienes permiso para hacer esto."],
+    ["RETIRO_NO_PENDIENTE", "Ese retiro ya fue resuelto."],
+    ["COMISION_INVALIDA", "La comisión debe estar entre 0 y 100."],
+    ["PEDIDO_NO_PENDIENTE", "Este pedido ya no está pendiente de pago."],
   ];
   for (const [k, v] of mapa) if (m.includes(k)) return v;
   return m ? `Algo salió mal: ${m}` : "Algo salió mal. Intenta de nuevo.";

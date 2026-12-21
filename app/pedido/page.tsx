@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, ChevronLeft, MapPin, Package, Phone } from "lucide-react";
+import { CheckCircle2, ChevronLeft, MapPin, Package, Phone, ShieldCheck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Chat } from "@/components/Chat";
@@ -18,6 +18,7 @@ function Detalle() {
   const params = useSearchParams();
   const id = params.get("id");
   const nuevo = params.get("nuevo") === "1";
+  const volviendoDePago = params.get("pago") === "ok";
   const { user, cargando } = useAuth();
   const router = useRouter();
   const [p, setP] = useState<Pedido | null>(null);
@@ -25,6 +26,7 @@ function Detalle() {
   const [estado, setEstado] = useState<"cargando" | "ok" | "nada">("cargando");
   const [error, setError] = useState("");
   const [trabajando, setTrabajando] = useState(false);
+  const [modoPago, setModoPago] = useState<"simulado" | "deuna" | null>(null);
 
   useEffect(() => {
     if (!cargando && !user) router.replace("/ingresar/");
@@ -44,6 +46,41 @@ function Detalle() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    supabase.from("configuracion").select("modo_pago").eq("id", 1).maybeSingle().then(({ data }) => setModoPago((data?.modo_pago as "simulado" | "deuna") ?? "deuna"));
+  }, []);
+
+  // Al volver del pago, el aviso de DeUna puede tardar unos segundos: se revisa varias veces.
+  useEffect(() => {
+    if (!volviendoDePago || p?.estado !== "pendiente") return;
+    const t = setInterval(cargar, 3000);
+    const fin = setTimeout(() => clearInterval(t), 60000);
+    return () => {
+      clearInterval(t);
+      clearTimeout(fin);
+    };
+  }, [volviendoDePago, p?.estado, cargar]);
+
+  async function pagar() {
+    if (!p) return;
+    setError("");
+    setTrabajando(true);
+    if (modoPago === "simulado") {
+      const { error: err } = await supabase.rpc("simular_pago", { p_pedido: p.id });
+      setTrabajando(false);
+      if (err) setError(mensajeError(err));
+      else cargar();
+      return;
+    }
+    const { data, error: err } = await supabase.functions.invoke("crear-pago", { body: { pedido_id: p.id } });
+    if (err || !data?.url) {
+      setTrabajando(false);
+      setError("No pudimos iniciar el pago. Intenta de nuevo en un momento.");
+      return;
+    }
+    window.location.href = data.url as string;
+  }
 
   async function cambiar(nuevoEstado: EstadoPedido) {
     if (!p) return;
@@ -123,10 +160,34 @@ function Detalle() {
               {puedeCancelar && (
                 <button onClick={() => confirm("¿Cancelar este pedido?") && cambiar("cancelado")} disabled={trabajando} className="btn-outline disabled:opacity-60">Cancelar pedido</button>
               )}
-              {soyComprador && p.estado === "pendiente" && (
-                <button disabled className="btn-outline opacity-60">Pagar · próximamente</button>
+              {soyComprador && p.estado === "pendiente" && modoPago && (
+                <button onClick={pagar} disabled={trabajando} className="btn-primary disabled:opacity-60">
+                  {modoPago === "simulado" ? `Pagar ${dinero(p.total)} (prueba)` : `Pagar ${dinero(p.total)} con DeUna`}
+                </button>
               )}
             </div>
+            {soyComprador && p.estado === "pendiente" && (
+              <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                {volviendoDePago ? "Estamos confirmando tu pago, esto toma unos segundos…" : "Tu pedido queda reservado 30 minutos. Pagas a AKOMO y retenemos tu dinero hasta que confirmes que lo recibiste."}
+              </p>
+            )}
+            {soyComprador && p.estado === "en_camino" && (
+              <p className="mt-3 text-xs text-ink-muted">Tu pedido va en camino{p.repartidor ? ` con ${p.repartidor}` : ""}.</p>
+            )}
+            {soyComprador && p.estado === "entregado" && (
+              <p className="mt-3 text-xs text-ink-muted">Si todo llegó bien, confirma la recepción. Si no lo haces, se confirmará solo a los 3 días.</p>
+            )}
+            {soyComprador && p.estado === "pagado" && (
+              <p className="mt-3 flex items-start gap-2 text-xs text-green-700">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> Pago recibido. El vendedor ya puede preparar tu pedido.
+              </p>
+            )}
+            {!soyComprador && p.neto_vendedor != null && (
+              <p className="mt-3 rounded-lg bg-surface p-3 text-xs text-ink-muted">
+                Comisión AKOMO: {dinero(p.comision ?? 0)} · <span className="font-semibold text-ink">Recibirás {dinero(p.neto_vendedor)}</span> cuando el cliente confirme la entrega.
+              </p>
+            )}
             {!soyComprador && p.estado === "pendiente" && (
               <p className="mt-3 text-xs text-ink-muted">Esperando el pago del cliente. Cuando pague, podrás preparar el pedido.</p>
             )}

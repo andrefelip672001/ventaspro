@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, LogOut, PlusCircle, Receipt, Store, User } from "lucide-react";
+import { ChevronRight, LogOut, PlusCircle, Receipt, ShieldCheck, Store, User } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/components/AuthProvider";
+import { supabase } from "@/lib/supabase";
 
 const enlaces = [
   { href: "/pedidos/", texto: "Mis compras", detalle: "Sigue tus pedidos y chatea con el vendedor", Icono: Receipt },
@@ -17,10 +18,16 @@ const enlaces = [
 export default function Cuenta() {
   const { user, cargando, salir } = useAuth();
   const router = useRouter();
+  const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
     if (!cargando && !user) router.replace("/ingresar/");
   }, [cargando, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.rpc("es_admin").then(({ data }) => setAdmin(data === true));
+  }, [user]);
 
   if (!user) return (<><Header /><p className="py-10 text-center text-sm text-ink-muted">Cargando…</p></>);
 
@@ -37,7 +44,7 @@ export default function Cuenta() {
         </div>
 
         <ul className="mt-4 space-y-2">
-          {enlaces.map(({ href, texto, detalle, Icono }) => (
+          {[...(admin ? [{ href: "/admin/", texto: "Panel AKOMO", detalle: "Entregas, retiros y comisión", Icono: ShieldCheck }] : []), ...enlaces].map(({ href, texto, detalle, Icono }) => (
             <li key={href}>
               <Link href={href} className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-card">
                 <Icono className="h-5 w-5 text-brand" aria-hidden="true" />

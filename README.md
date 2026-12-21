@@ -11,6 +11,7 @@ Marketplace de Santo Domingo, una marca de Grupo Losant S.A.S.
 | `/buscar/` | Resultados por texto o categoría, ordenados por precio (`?q=`, `?cat=`) |
 | `/categorias/` | Todas las categorías |
 | `/producto/?id=…` | Ficha del producto y comparación de vendedores |
+| `/admin/` | Panel de AKOMO (solo administradores): entregas, retiros, reembolsos, comisión |
 | `/ingresar/` | Crear cuenta e iniciar sesión |
 | `/vendedor/` | Panel: tus productos, pausar y eliminar |
 | `/vendedor/nuevo/` | Publicar un producto con fotos |
@@ -55,8 +56,21 @@ hosting con dominio propio se deja vacía y no hay que tocar el código.
 - `lib/` conexión a Supabase, tipos y utilidades
 - `supabase/schema.sql` base de datos
 
+## Pagos
+
+Ver `PAGOS.md` (flujo del dinero, comisión, modo de prueba y cómo conectar DeUna).
+
 ## Pendiente
 
-- Carrito, pedidos y pagos
+- Conexión real con DeUna (esqueleto en `supabase/functions/`)
+- Notificaciones (correo/push), calificaciones y pago único para varios vendedores
 - Calificaciones de vendedores
 - Verificación de vendedores y panel de administración
+
+## Crear al primer administrador
+Después de ejecutar `supabase/schema.sql` y de registrarte en el sitio, ejecuta en el SQL Editor:
+
+```sql
+insert into public.administradores (id) select id from auth.users where email = 'tu@correo.com';
+```
+Luego, en **Mi cuenta** aparece "Panel AKOMO". Nadie puede hacerse administrador desde la web.

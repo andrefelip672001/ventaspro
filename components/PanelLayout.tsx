@@ -11,8 +11,8 @@ const menu = [
   { id: "panel", texto: "Panel Principal", Icono: LayoutDashboard, href: "/vendedor/" },
   { id: "nuevo", texto: "Publicar producto", Icono: PlusCircle, href: "/vendedor/nuevo/" },
   { id: "pedidos", texto: "Pedidos", Icono: Receipt, href: "/vendedor/pedidos/" },
-  { id: "ventas", texto: "Ventas", Icono: TrendingUp },
-  { id: "saldo", texto: "Mi Saldo", Icono: Wallet },
+  { id: "ventas", texto: "Ventas", Icono: TrendingUp, href: "/vendedor/pedidos/" },
+  { id: "saldo", texto: "Mi Saldo", Icono: Wallet, href: "/vendedor/saldo/" },
   { id: "config", texto: "Configuración", Icono: Settings },
 ];
 
