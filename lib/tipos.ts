@@ -5,6 +5,7 @@ export type Producto = {
   titulo: string;
   descripcion: string | null;
   precio: number;
+  precio_anterior?: number | null;
   stock: number;
   estado: string;
   marca: string | null;
@@ -53,4 +54,12 @@ export function textoCompatibilidad(p: Producto) {
         ? `desde ${p.anio_desde}`
         : "";
   return [partes, anios].filter(Boolean).join(" · ");
+}
+
+// Porcentaje de descuento si el vendedor indicó un precio anterior mayor al actual.
+export function descuento(p: Pick<Producto, "precio" | "precio_anterior">) {
+  const antes = Number(p.precio_anterior ?? 0);
+  const ahora = Number(p.precio);
+  if (!antes || antes <= ahora) return 0;
+  return Math.round((1 - ahora / antes) * 100);
 }

@@ -105,7 +105,7 @@ function Contenido() {
       </ul>
       {saldo.solicitado > 0 && <p className="mt-2 text-xs text-ink-muted">Tienes {dinero(saldo.solicitado)} en retiros por transferir.</p>}
 
-      {error && <p role="alert" className="mt-4 rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {aviso && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{aviso}</p>}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

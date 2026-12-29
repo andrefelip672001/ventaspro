@@ -27,7 +27,7 @@ export function ListaPedidos({ rol }: { rol: "comprador" | "vendedor" }) {
       });
   }, [user, rol]);
 
-  if (error) return <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>;
+  if (error) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>;
   if (!items) return <p className="py-8 text-center text-sm text-ink-muted">Cargando…</p>;
   if (items.length === 0)
     return (
@@ -61,7 +61,7 @@ export function ListaPedidos({ rol }: { rol: "comprador" | "vendedor" }) {
                 </span>
               </span>
               <span className="text-right">
-                <span className="block font-extrabold text-brand">{dinero(p.total)}</span>
+                <span className="block font-extrabold text-price">{dinero(p.total)}</span>
                 <EstadoBadge estado={p.estado} />
               </span>
             </Link>

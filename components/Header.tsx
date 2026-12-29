@@ -20,11 +20,11 @@ export function Header(_props: { activo?: string } = {}) {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-brand text-white shadow-sm">
+    <header className="sticky top-0 z-30 bg-gradient-to-r from-brand-dark via-brand to-[#7B28CC] text-white shadow-md">
       <div className="container-page flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
         <Logo light size="sm" />
 
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-black/15 px-3 py-1 text-xs font-medium md:order-3 md:ml-0">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold md:order-3 md:ml-0">
           <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {CIUDAD}
         </span>
 
@@ -37,16 +37,16 @@ export function Header(_props: { activo?: string } = {}) {
           <Link href="/carrito/" aria-label={`Carrito, ${cantidadTotal} productos`} className="relative rounded-full p-2 hover:bg-white/10">
             <ShoppingCart className="h-5 w-5" />
             {cantidadTotal > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold">{cantidadTotal}</span>
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sol px-1 text-[10px] font-black text-ink">{cantidadTotal}</span>
             )}
           </Link>
           {user ? (
             <>
-              <Link href="/cuenta/" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-brand-soft">Mi cuenta</Link>
+              <Link href="/cuenta/" className="rounded-full bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-brand-soft">Mi cuenta</Link>
               <button onClick={cerrarSesion} className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-white/10">Salir</button>
             </>
           ) : (
-            <Link href="/ingresar/" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand hover:bg-brand-soft">Ingresar</Link>
+            <Link href="/ingresar/" className="rounded-full bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-brand-soft">Ingresar</Link>
           )}
         </nav>
       </div>

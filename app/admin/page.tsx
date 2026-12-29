@@ -45,7 +45,7 @@ const FILTROS: { id: string; texto: string; estados: EstadoPedido[] | null }[] =
 function Aviso({ error, ok }: { error: string; ok: string }) {
   return (
     <>
-      {error && <p role="alert" className="mb-3 rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+      {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {ok && <p role="status" className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{ok}</p>}
     </>
   );

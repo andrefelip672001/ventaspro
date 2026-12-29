@@ -69,7 +69,7 @@ export function Chat({ pedidoId, yo, otro, cerrado = false }: { pedidoId: string
       ) : (
         <form onSubmit={enviar} className="border-t border-line p-3">
           {error && (
-            <p role="alert" className="mb-2 flex items-start gap-2 rounded-lg bg-brand-soft p-2.5 text-xs text-brand-dark">
+            <p role="alert" className="mb-2 flex items-start gap-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {error}
             </p>
           )}

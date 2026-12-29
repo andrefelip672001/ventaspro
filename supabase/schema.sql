@@ -156,6 +156,11 @@ create table if not exists public.productos (
   created_at timestamptz not null default now()
 );
 
+-- Precio anterior (opcional): sirve para mostrar el descuento tachado en la tienda.
+alter table public.productos add column if not exists precio_anterior numeric(10, 2);
+alter table public.productos drop constraint if exists productos_precio_anterior_check;
+alter table public.productos add constraint productos_precio_anterior_check check (precio_anterior is null or precio_anterior > precio);
+
 create index if not exists productos_activo_fecha on public.productos (activo, created_at desc);
 create index if not exists productos_categoria on public.productos (categoria_id);
 create index if not exists productos_vendedor on public.productos (vendedor_id);

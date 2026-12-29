@@ -151,7 +151,7 @@ function Detalle() {
               <p className="mt-2 text-xs font-semibold sm:hidden">Paso {pasoActual + 1} de {PASOS.length}: {ESTADOS[p.estado].texto}</p>
             )}
 
-            {error && <p role="alert" className="mt-3 rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+            {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
             <div className="mt-4 flex flex-wrap gap-2">
               {accion && (

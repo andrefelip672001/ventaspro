@@ -27,7 +27,7 @@ export function HeroSearch({ className = "" }: { className?: string }) {
           className="w-full min-w-0 bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
         />
       </div>
-      <button type="submit" className="m-1 rounded-full bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft">
+      <button type="submit" className="m-1 rounded-full bg-naranja px-4 text-sm font-bold text-white">
         Buscar
       </button>
     </form>

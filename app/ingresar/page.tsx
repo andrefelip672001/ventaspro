@@ -44,6 +44,10 @@ export default function Ingresar() {
   const [aviso, setAviso] = useState("");
 
   useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("modo") === "crear") setModo("registro");
+  }, []);
+
+  useEffect(() => {
     if (!cargando && user) router.replace(destino());
   }, [cargando, user, router]);
 
@@ -139,7 +143,7 @@ export default function Ingresar() {
               />
             </label>
 
-            {error && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+            {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {aviso && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{aviso}</p>}
 
             <button type="submit" disabled={enviando} className="btn-primary w-full py-3 disabled:opacity-60">

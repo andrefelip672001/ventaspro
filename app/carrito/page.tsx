@@ -101,12 +101,12 @@ export default function Carrito() {
                         </Link>
                         <div className="min-w-0 flex-1">
                           <p className="line-clamp-2 text-sm">{i.titulo}</p>
-                          <p className="mt-0.5 text-sm font-extrabold text-brand">{dinero(i.precio)}</p>
+                          <p className="mt-0.5 text-sm font-extrabold text-price">{dinero(i.precio)}</p>
                           <div className="mt-1.5 flex items-center gap-2">
                             <button onClick={() => cambiar(i.id, i.cantidad - 1)} aria-label="Menos" className="rounded-full border border-line p-1"><Minus className="h-3.5 w-3.5" /></button>
                             <span className="w-6 text-center text-sm font-semibold">{i.cantidad}</span>
                             <button onClick={() => cambiar(i.id, i.cantidad + 1)} aria-label="Más" disabled={i.cantidad >= i.stock} className="rounded-full border border-line p-1 disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button>
-                            <button onClick={() => quitar(i.id)} aria-label={`Quitar ${i.titulo}`} className="ml-auto rounded-lg p-2 text-ink-muted hover:bg-brand-soft hover:text-brand"><Trash2 className="h-4 w-4" /></button>
+                            <button onClick={() => quitar(i.id)} aria-label={`Quitar ${i.titulo}`} className="ml-auto rounded-lg p-2 text-ink-muted hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                           </div>
                         </div>
                       </li>
@@ -137,7 +137,7 @@ export default function Carrito() {
                 {tiendas.length > 1 && <p className="mt-1 text-xs text-ink-muted">Se crearán {tiendas.length} pedidos, uno por tienda.</p>}
               </div>
 
-              {error && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+              {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
               <button type="submit" disabled={enviando} className="btn-primary w-full py-3 text-base disabled:opacity-60">
                 {enviando ? "Creando pedido…" : user ? "Hacer pedido" : "Ingresar para pedir"}

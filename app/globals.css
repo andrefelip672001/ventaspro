@@ -12,7 +12,13 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#8B2FD0] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98];
+  }
+  .btn-comprar {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-naranja px-4 py-3 text-base font-bold text-white shadow-sm transition hover:brightness-105 active:scale-[.98];
+  }
+  .btn-suave {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-soft px-4 py-3 text-base font-bold text-brand transition hover:brightness-95 active:scale-[.98];
   }
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface;

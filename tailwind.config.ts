@@ -6,16 +6,21 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#D61F26",
-          dark: "#A8141A",
-          soft: "#FDECEC",
+          DEFAULT: "#6A1FBF", // morado AKOMO
+          dark: "#4B0F8C",
+          deep: "#2E0A5C",
+          soft: "#F1E8FC",
         },
+        naranja: "#FF8A00", // acentos, botón "Comprar ahora"
+        sol: "#FFC21A", // amarillo de etiquetas
+        price: "#E11D2E", // precios (rojo, como en las tiendas grandes)
+        noche: { DEFAULT: "#2E0A5C", soft: "#4B0F8C" },
         ink: {
           DEFAULT: "#111418",
           soft: "#1B1F26",
           muted: "#5B6470",
         },
-        surface: "#F5F6F8",
+        surface: "#F6F3FB",
         line: "#E5E7EB",
       },
       fontFamily: {

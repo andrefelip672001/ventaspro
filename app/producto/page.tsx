@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronRight, Home, MapPin, Package, ShieldCheck, ShoppingCart, Store } from "lucide-react";
+import { Check, ChevronRight, Home, MapPin, MessageCircle, Package, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { useCarrito } from "@/lib/carrito";
-import { SELECT_PRODUCTO, claveProducto, nombreTienda, textoCompatibilidad, type Producto } from "@/lib/tipos";
+import { SELECT_PRODUCTO, claveProducto, descuento, nombreTienda, textoCompatibilidad, type Producto } from "@/lib/tipos";
 
 function Detalle() {
   const id = useSearchParams().get("id");
@@ -98,7 +98,8 @@ function Detalle() {
               ))}
             </ul>
           )}
-          <div className="flex aspect-[4/3] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-surface text-ink-muted">
+          <div className="relative flex aspect-[4/3] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-2xl bg-surface text-ink-muted">
+            {descuento(p) > 0 && <span className="absolute left-0 top-4 z-10 rounded-r-full bg-naranja px-3 py-1 text-sm font-black text-white shadow">-{descuento(p)}%</span>}
             {p.fotos[foto] ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.fotos[foto]} alt={p.titulo} className="h-full w-full object-contain" />
@@ -110,9 +111,17 @@ function Detalle() {
 
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold leading-snug">{p.titulo}</h1>
-          <p className="mt-3 text-4xl font-extrabold text-brand">$ {Number(p.precio).toFixed(2)}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-4xl font-black text-price">$ {Number(p.precio).toFixed(2)}</span>
+            {descuento(p) > 0 && (
+              <>
+                <span className="text-lg text-ink-muted line-through">$ {Number(p.precio_anterior).toFixed(2)}</span>
+                <span className="rounded-full bg-naranja px-2.5 py-1 text-sm font-black text-white">-{descuento(p)}%</span>
+              </>
+            )}
+          </p>
           <p className="mt-2 text-sm text-ink-muted">
-            <span className={`font-semibold ${p.stock > 0 ? "text-green-600" : "text-brand"}`}>
+            <span className={`font-semibold ${p.stock > 0 ? "text-green-600" : "text-red-600"}`}>
               {p.stock > 0 ? `✓ En stock (${p.stock})` : "Agotado"}
             </span>{" "}
             · <span className="capitalize">{p.estado}</span>
@@ -137,13 +146,36 @@ function Detalle() {
             </div>
           </div>
 
+          <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
+            {[
+              { t: "Entrega AKOMO", Ic: Truck },
+              { t: "Pago seguro", Ic: ShieldCheck },
+              { t: "Chat con el vendedor", Ic: MessageCircle },
+            ].map(({ t, Ic }) => (
+              <li key={t} className="flex flex-col items-center gap-1 rounded-xl bg-brand-soft px-1 py-2.5 text-brand">
+                <Ic className="h-5 w-5" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
+
           <div className="mt-4">
             {p.vendedor_id === user?.id ? (
               <p className="rounded-lg bg-surface p-3 text-sm text-ink-muted">Esta es tu publicación.</p>
             ) : p.stock <= 0 ? (
-              <p className="rounded-lg bg-surface p-3 text-sm font-semibold text-brand">Agotado</p>
+              <p className="rounded-lg bg-surface p-3 text-sm font-semibold text-red-600">Agotado</p>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2">
+                <Link
+                  href="/carrito/"
+                  onClick={() => {
+                    if (!items.some((x) => x.id === p.id))
+                      agregar({ id: p.id, titulo: p.titulo, precio: Number(p.precio), foto: p.fotos[0] ?? null, vendedor_id: p.vendedor_id, tienda, stock: p.stock });
+                  }}
+                  className="btn-comprar w-full"
+                >
+                  Comprar ahora
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
@@ -151,20 +183,10 @@ function Detalle() {
                     setAgregado(true);
                     setTimeout(() => setAgregado(false), 2000);
                   }}
-                  className="btn-outline flex-1 py-3 text-base"
+                  className="btn-suave w-full"
                 >
-                  {agregado ? <><Check className="h-5 w-5 text-green-600" /> Agregado</> : <><ShoppingCart className="h-5 w-5" /> Al carrito</>}
+                  {agregado ? <><Check className="h-5 w-5 text-green-600" /> Agregado</> : <><ShoppingCart className="h-5 w-5" /> Añadir al carrito</>}
                 </button>
-                <Link
-                  href="/carrito/"
-                  onClick={() => {
-                    if (!items.some((x) => x.id === p.id))
-                      agregar({ id: p.id, titulo: p.titulo, precio: Number(p.precio), foto: p.fotos[0] ?? null, vendedor_id: p.vendedor_id, tienda, stock: p.stock });
-                  }}
-                  className="btn-primary flex-1 py-3 text-base"
-                >
-                  Comprar ahora
-                </Link>
               </div>
             )}
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-surface p-3 text-xs text-ink-muted">
@@ -204,7 +226,7 @@ function Detalle() {
                     {o.id === p.id && <span className="block text-[11px] font-semibold text-brand">Estás viendo esta oferta</span>}
                   </span>
                   <span className="text-right">
-                    <span className="block text-lg font-extrabold text-brand">$ {Number(o.precio).toFixed(2)}</span>
+                    <span className="block text-lg font-extrabold text-price">$ {Number(o.precio).toFixed(2)}</span>
                     {Number(o.precio) === minimo && (
                       <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white">Más barato</span>
                     )}

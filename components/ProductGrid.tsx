@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase, supabaseListo } from "@/lib/supabase";
 import { SELECT_PRODUCTO, claveProducto, type Producto } from "@/lib/tipos";
 import { ProductCard } from "./ProductCard";
@@ -13,11 +13,15 @@ export function ProductGrid({
   cat = "",
   limite = 24,
   orden = "recientes",
+  soloOfertas = false,
+  vacio,
 }: {
   q?: string;
   cat?: string;
   limite?: number;
   orden?: Orden;
+  soloOfertas?: boolean;
+  vacio?: ReactNode;
 }) {
   const [items, setItems] = useState<Producto[] | null>(null);
   const [error, setError] = useState("");
@@ -36,6 +40,7 @@ export function ProductGrid({
         .select(SELECT_PRODUCTO)
         .eq("activo", true)
         .limit(limite);
+      if (soloOfertas) consulta = consulta.not("precio_anterior", "is", null);
 
       consulta =
         orden === "precio_asc"
@@ -69,7 +74,7 @@ export function ProductGrid({
     return () => {
       vivo = false;
     };
-  }, [q, cat, limite, orden]);
+  }, [q, cat, limite, orden, soloOfertas]);
 
   // Detecta el mismo producto ofrecido por varios vendedores: cuántos son y cuál es el más barato.
   const grupos = useMemo(() => {
@@ -84,7 +89,7 @@ export function ProductGrid({
     return m;
   }, [items]);
 
-  if (error) return <p className="rounded-lg bg-brand-soft p-4 text-sm text-brand-dark">{error}</p>;
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>;
 
   if (!items)
     return (
@@ -94,6 +99,8 @@ export function ProductGrid({
         ))}
       </div>
     );
+
+  if (items.length === 0 && vacio) return <>{vacio}</>;
 
   if (items.length === 0)
     return (

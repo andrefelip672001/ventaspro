@@ -16,7 +16,7 @@ function Formulario() {
   const router = useRouter();
   const [cats, setCats] = useState<CategoriaDB[]>([]);
   const [f, setF] = useState({
-    titulo: "", descripcion: "", precio: "", stock: "1", estado: "nuevo", categoria_id: "",
+    titulo: "", descripcion: "", precio: "", precio_anterior: "", stock: "1", estado: "nuevo", categoria_id: "",
     marca: "", modelo: "", anio_desde: "", anio_hasta: "", numero_parte: "",
   });
   const [perfil, setPerfil] = useState({ nombre_tienda: "", telefono: "", ciudad: "Santo Domingo" });
@@ -101,12 +101,14 @@ function Formulario() {
       }
 
       const num = (v: string) => (v.trim() ? Number(v) : null);
+      if (f.precio_anterior.trim() && Number(f.precio_anterior) <= Number(f.precio)) throw new Error("el precio anterior debe ser mayor que el precio actual.");
       const { error: eProd } = await supabase.from("productos").insert({
         vendedor_id: user.id,
         categoria_id: f.categoria_id ? Number(f.categoria_id) : null,
         titulo: f.titulo.trim(),
         descripcion: f.descripcion.trim() || null,
         precio: Number(f.precio),
+        precio_anterior: num(f.precio_anterior),
         stock: Number(f.stock || 1),
         estado: f.estado,
         marca: f.marca.trim() || null,
@@ -171,11 +173,15 @@ function Formulario() {
             <label className={etiqueta}>Precio (USD)
               <input className={campo} type="number" min="0" step="0.01" value={f.precio} onChange={cambiar("precio")} required />
             </label>
+            <label className={etiqueta}>Precio antes (opcional)
+              <input className={campo} type="number" min="0" step="0.01" value={f.precio_anterior} onChange={cambiar("precio_anterior")} placeholder="Si está en oferta" />
+              <span className="mt-1 block text-xs font-normal text-ink-muted">Si lo llenas, se muestra tachado con el % de descuento y más gente lo ve.</span>
+            </label>
             <label className={etiqueta}>Cantidad disponible
               <input className={campo} type="number" min="0" step="1" value={f.stock} onChange={cambiar("stock")} required />
             </label>
           </div>
-          {errorCats && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{errorCats}</p>}
+          {errorCats && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorCats}</p>}
           <label className={etiqueta}>Descripción
             <textarea className={campo} rows={4} value={f.descripcion} onChange={cambiar("descripcion")} placeholder="Detalles, garantía, forma de entrega…" />
           </label>
@@ -241,7 +247,7 @@ function Formulario() {
           <p className="text-xs text-ink-muted">Es privado: solo lo usa AKOMO para coordinar la entrega. Los compradores no lo ven.</p>
         </section>
 
-        {error && <p role="alert" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
         <button type="submit" disabled={enviando} className="btn-primary w-full py-3 text-base disabled:opacity-60">
           {enviando ? "Publicando…" : "Publicar producto"}
