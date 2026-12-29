@@ -7,12 +7,15 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ProductGrid, type Orden } from "@/components/ProductGrid";
 import { nombreCategoria } from "@/lib/data";
+import { FILTROS_TIENDA, esFiltro } from "@/lib/filtros";
 
 function Resultados() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("cat") ?? "";
   const [orden, setOrden] = useState<Orden>(q ? "precio_asc" : "recientes");
+  const f = params.get("filtro");
+  const filtro = esFiltro(f) ? f : undefined;
   const nombreCat = nombreCategoria(cat);
 
   return (
@@ -20,7 +23,7 @@ function Resultados() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold">
-            {q ? `Resultados para “${q}”` : nombreCat ?? "Todos los productos"}
+            {q ? `Resultados para “${q}”` : filtro ? FILTROS_TIENDA[filtro] : nombreCat ?? "Todos los productos"}
           </h1>
           {q && <p className="text-xs text-white/60">Todos los vendedores que ofrecen lo que buscas.</p>}
         </div>
@@ -35,7 +38,7 @@ function Resultados() {
         </label>
       </div>
       <div className="mt-4">
-        <ProductGrid q={q} cat={cat} limite={48} orden={orden} />
+        <ProductGrid q={q} cat={cat} limite={48} orden={orden} filtro={filtro} />
       </div>
     </>
   );
