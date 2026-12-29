@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
@@ -14,6 +14,8 @@ const config: Config = {
         naranja: "#FF8A00", // acentos, botón "Comprar ahora"
         sol: "#FFC21A", // amarillo de etiquetas
         price: "#E11D2E", // precios (rojo, como en las tiendas grandes)
+        negro: { DEFAULT: "#14111B", soft: "#201A2B" },
+        neon: "#B057FF",
         noche: { DEFAULT: "#2E0A5C", soft: "#4B0F8C" },
         ink: {
           DEFAULT: "#111418",

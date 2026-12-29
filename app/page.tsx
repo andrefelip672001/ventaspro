@@ -22,12 +22,12 @@ function Resultados() {
           <h1 className="text-xl font-extrabold">
             {q ? `Resultados para “${q}”` : nombreCat ?? "Todos los productos"}
           </h1>
-          {q && <p className="text-xs text-ink-muted">Todos los vendedores que ofrecen lo que buscas.</p>}
+          {q && <p className="text-xs text-white/60">Todos los vendedores que ofrecen lo que buscas.</p>}
         </div>
-        <label className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
-          <ArrowUpDown className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+        <label className="inline-flex items-center gap-2 rounded-full bg-negro-soft px-3 py-1.5 text-sm text-white ring-1 ring-white/15">
+          <ArrowUpDown className="h-4 w-4 text-white/60" aria-hidden="true" />
           <span className="sr-only">Ordenar por</span>
-          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="bg-transparent text-sm font-medium outline-none">
+          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="bg-negro-soft text-sm font-medium outline-none">
             <option value="precio_asc">Menor precio</option>
             <option value="precio_desc">Mayor precio</option>
             <option value="recientes">Más recientes</option>
@@ -45,10 +45,12 @@ export default function Buscar() {
   return (
     <>
       <Header />
-      <main className="container-page py-5">
-        <Suspense fallback={<p className="text-sm text-ink-muted">Cargando…</p>}>
-          <Resultados />
-        </Suspense>
+      <main className="min-h-[70vh] bg-negro text-white">
+        <div className="container-page py-5">
+          <Suspense fallback={<p className="text-sm text-white/60">Cargando…</p>}>
+            <Resultados />
+          </Suspense>
+        </div>
       </main>
       <Footer />
     </>

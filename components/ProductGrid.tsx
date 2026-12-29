@@ -89,13 +89,13 @@ export function ProductGrid({
     return m;
   }, [items]);
 
-  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>;
+  if (error) return <p className="rounded-lg bg-red-500/15 p-4 text-sm text-red-200">{error}</p>;
 
   if (!items)
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5" aria-busy="true">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-5" aria-busy="true">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-60 animate-pulse rounded-xl bg-surface" />
+          <div key={i} className="h-64 animate-pulse rounded-3xl bg-white/10" />
         ))}
       </div>
     );
@@ -104,9 +104,9 @@ export function ProductGrid({
 
   if (items.length === 0)
     return (
-      <div className="rounded-xl border border-dashed border-line p-8 text-center">
+      <div className="rounded-2xl border border-dashed border-white/25 p-8 text-center text-white">
         <p className="font-semibold">Todavía no hay productos aquí.</p>
-        <p className="mt-1 text-sm text-ink-muted">¡Sé el primero en publicar!</p>
+        <p className="mt-1 text-sm text-white/60">¡Sé el primero en publicar!</p>
         <Link href="/vendedor/nuevo/" className="btn-primary mt-4">
           Vender en AKOMO
         </Link>
@@ -114,7 +114,7 @@ export function ProductGrid({
     );
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-5">
       {items.map((p) => {
         const g = grupos.get(claveProducto(p));
         const varios = (g?.n ?? 1) > 1;

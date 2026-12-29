@@ -24,8 +24,8 @@ export function CuentaRegresiva() {
     <span className="inline-flex items-center gap-1 font-mono text-sm font-black" aria-label="Tiempo que queda de las ofertas de hoy" suppressHydrationWarning>
       {[h, m, s].map((n, i) => (
         <span key={i} className="flex items-center gap-1">
-          <span className="rounded-md bg-brand px-1.5 py-0.5 text-white">{t ? dos(n) : "--"}</span>
-          {i < 2 && <span className="text-brand">:</span>}
+          <span className="rounded-md bg-neon px-1.5 py-0.5 text-white">{t ? dos(n) : "--"}</span>
+          {i < 2 && <span className="text-white">:</span>}
         </span>
       ))}
     </span>
