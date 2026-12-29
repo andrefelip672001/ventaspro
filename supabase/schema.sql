@@ -710,13 +710,18 @@ end;
 $$;
 
 -- Entregas: listo -> en camino (con repartidor) -> entregado -> completado (libera el pago al vendedor).
-create or replace function public.admin_cambiar_estado(p_id uuid, p_estado text, p_repartidor text default null)
+-- El repartidor se elige de la lista de repartidores con cuenta. La entrega normal la confirma el repartidor escaneando
+-- el QR del comprador (confirmar_entrega); el administrador solo marca "entregado" a mano como respaldo.
+drop function if exists public.admin_cambiar_estado(uuid, text, text);
+create or replace function public.admin_cambiar_estado(p_id uuid, p_estado text, p_repartidor uuid default null)
 returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare ped public.pedidos%rowtype;
+declare
+  ped public.pedidos%rowtype;
+  rep uuid;
 begin
   if not public.es_admin() then raise exception 'SIN_PERMISO'; end if;
   select * into ped from public.pedidos where id = p_id for update;
@@ -728,13 +733,28 @@ begin
     raise exception 'TRANSICION_NO_PERMITIDA';
   end if;
 
+  if p_estado = 'en_camino' then
+    rep := coalesce(p_repartidor, ped.repartidor_id);
+    if rep is null or not exists (select 1 from public.repartidores where id = rep and activo) then
+      raise exception 'REPARTIDOR_REQUERIDO';
+    end if;
+  end if;
+
   update public.pedidos
   set estado = p_estado,
-      repartidor = case when p_estado = 'en_camino' then nullif(trim(coalesce(p_repartidor, '')), '') else repartidor end,
+      repartidor_id = case when p_estado = 'en_camino' then rep else repartidor_id end,
+      repartidor = case when p_estado = 'en_camino'
+                        then coalesce((select nullif(trim(coalesce(nombre, '')), '') from public.profiles where id = rep), 'Repartidor AKOMO')
+                        else repartidor end,
       entregado_at = case when p_estado = 'entregado' then now() else entregado_at end,
+      entregado_por = case when p_estado = 'entregado' then auth.uid() else entregado_por end,
       completado_at = case when p_estado = 'completado' then now() else completado_at end,
       updated_at = now()
   where id = p_id;
+
+  if p_estado = 'entregado' then
+    update public.pedido_qr set usado_at = coalesce(usado_at, now()) where pedido_id = p_id;
+  end if;
 end;
 $$;
 
@@ -823,7 +843,7 @@ $$;
 
 revoke all on function public.es_admin() from public, anon;
 revoke all on function public.admin_resumen() from public, anon;
-revoke all on function public.admin_cambiar_estado(uuid, text, text) from public, anon;
+revoke all on function public.admin_cambiar_estado(uuid, text, uuid) from public, anon;
 revoke all on function public.admin_cancelar_pedido(uuid) from public, anon;
 revoke all on function public.admin_marcar_reembolsado(bigint) from public, anon;
 revoke all on function public.admin_resolver_retiro(uuid, text) from public, anon;
@@ -831,7 +851,7 @@ revoke all on function public.admin_set_comision(numeric) from public, anon;
 revoke all on function public.autocompletar_pedidos() from public, anon, authenticated;
 grant execute on function public.es_admin() to authenticated;
 grant execute on function public.admin_resumen() to authenticated;
-grant execute on function public.admin_cambiar_estado(uuid, text, text) to authenticated;
+grant execute on function public.admin_cambiar_estado(uuid, text, uuid) to authenticated;
 grant execute on function public.admin_cancelar_pedido(uuid) to authenticated;
 grant execute on function public.admin_marcar_reembolsado(bigint) to authenticated;
 grant execute on function public.admin_resolver_retiro(uuid, text) to authenticated;
@@ -844,6 +864,214 @@ grant select on public.administradores to authenticated;
 
 -- Para crear al primer administrador (cambia el correo por el tuyo y ejecútalo UNA vez en el SQL Editor):
 -- insert into public.administradores (id) select id from auth.users where email = 'tu@correo.com';
+
+-- ============ ENTREGAS CON REPARTIDOR Y QR (paso 5) ============
+-- Los repartidores son personas de AKOMO con su propia cuenta. El administrador las agrega por correo.
+create table if not exists public.repartidores (
+  id uuid primary key references public.profiles (id) on delete cascade,
+  activo boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.repartidores enable row level security;
+drop policy if exists "ver si soy repartidor" on public.repartidores;
+drop policy if exists "admin ve repartidores" on public.repartidores;
+create policy "ver si soy repartidor" on public.repartidores for select using (auth.uid() = id);
+create policy "admin ve repartidores" on public.repartidores for select using (public.es_admin());
+
+create or replace function public.es_repartidor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.repartidores where id = auth.uid() and activo);
+$$;
+
+alter table public.pedidos add column if not exists repartidor_id uuid references public.profiles (id);
+alter table public.pedidos add column if not exists entregado_por uuid references public.profiles (id);
+create index if not exists pedidos_repartidor on public.pedidos (repartidor_id, estado);
+
+-- El repartidor ve SOLO los pedidos que le asignaron (y la dirección/teléfono de esos pedidos).
+drop policy if exists "repartidor ve sus pedidos" on public.pedidos;
+drop policy if exists "repartidor ve entrega" on public.pedido_entrega;
+create policy "repartidor ve sus pedidos" on public.pedidos for select using (repartidor_id = auth.uid());
+create policy "repartidor ve entrega" on public.pedido_entrega
+  for select using (exists (select 1 from public.pedidos p where p.id = pedido_id and p.repartidor_id = auth.uid()));
+
+-- Código de entrega de cada pedido. SOLO lo ve el comprador (ni el vendedor ni el repartidor pueden leerlo):
+-- el repartidor lo recibe escaneando el QR del comprador, y la validación ocurre dentro de confirmar_entrega.
+create table if not exists public.pedido_qr (
+  pedido_id uuid primary key references public.pedidos (id) on delete cascade,
+  token text not null unique,
+  codigo text not null,
+  intentos int not null default 0,
+  usado_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.pedido_qr enable row level security;
+drop policy if exists "comprador ve su qr" on public.pedido_qr;
+create policy "comprador ve su qr" on public.pedido_qr
+  for select using (exists (select 1 from public.pedidos p where p.id = pedido_id and p.comprador_id = auth.uid()));
+
+-- Al pasar a "en camino" se genera el QR (token largo y aleatorio, de un solo uso) y un código de respaldo de 6 dígitos.
+create or replace function public.crear_qr_entrega()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.estado = 'en_camino' and old.estado is distinct from 'en_camino' then
+    insert into public.pedido_qr (pedido_id, token, codigo)
+    values (
+      new.id,
+      replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+      lpad((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint % 1000000)::text, 6, '0')
+    )
+    on conflict (pedido_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists crear_qr_entrega_trg on public.pedidos;
+create trigger crear_qr_entrega_trg after update of estado on public.pedidos
+  for each row execute function public.crear_qr_entrega();
+
+-- El repartidor confirma la entrega: con el QR (p_token) o, si falla la cámara, con el pedido + código de 6 dígitos.
+-- Devuelve {ok:true, numero} o {ok:false, error:'...'} (no lanza error para poder contar los intentos fallidos).
+create or replace function public.confirmar_entrega(p_token text default null, p_pedido uuid default null, p_codigo text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  q public.pedido_qr%rowtype;
+  ped public.pedidos%rowtype;
+begin
+  if uid is null or not public.es_repartidor() then raise exception 'NO_REPARTIDOR'; end if;
+
+  if coalesce(p_token, '') <> '' then
+    select * into q from public.pedido_qr where token = p_token for update;
+  elsif p_pedido is not null and coalesce(p_codigo, '') <> '' then
+    select * into q from public.pedido_qr where pedido_id = p_pedido for update;
+  else
+    return jsonb_build_object('ok', false, 'error', 'CODIGO_INVALIDO');
+  end if;
+  if not found then return jsonb_build_object('ok', false, 'error', 'CODIGO_INVALIDO'); end if;
+
+  select * into ped from public.pedidos where id = q.pedido_id for update;
+  if ped.repartidor_id is distinct from uid then
+    return jsonb_build_object('ok', false, 'error', 'NO_ASIGNADO');
+  end if;
+  if q.usado_at is not null or ped.estado <> 'en_camino' then
+    return jsonb_build_object('ok', false, 'error', 'YA_ENTREGADO');
+  end if;
+
+  if coalesce(p_token, '') = '' then
+    if q.intentos >= 5 then return jsonb_build_object('ok', false, 'error', 'DEMASIADOS_INTENTOS'); end if;
+    if q.codigo <> trim(p_codigo) then
+      update public.pedido_qr set intentos = intentos + 1 where pedido_id = q.pedido_id;
+      return jsonb_build_object('ok', false, 'error', 'CODIGO_INVALIDO');
+    end if;
+  end if;
+
+  update public.pedidos
+  set estado = 'entregado', entregado_at = now(), entregado_por = uid, updated_at = now()
+  where id = ped.id;
+  update public.pedido_qr set usado_at = now() where pedido_id = q.pedido_id;
+  return jsonb_build_object('ok', true, 'numero', ped.numero);
+end;
+$$;
+
+-- Administración de repartidores.
+create or replace function public.admin_agregar_repartidor(p_correo text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare uid uuid;
+begin
+  if not public.es_admin() then raise exception 'SIN_PERMISO'; end if;
+  select u.id into uid from auth.users u where lower(u.email) = lower(trim(p_correo)) limit 1;
+  if uid is null or not exists (select 1 from public.profiles where id = uid) then raise exception 'USUARIO_NO_ENCONTRADO'; end if;
+  insert into public.repartidores (id, activo) values (uid, true)
+  on conflict (id) do update set activo = true;
+end;
+$$;
+
+create or replace function public.admin_set_repartidor_activo(p_id uuid, p_activo boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_admin() then raise exception 'SIN_PERMISO'; end if;
+  update public.repartidores set activo = p_activo where id = p_id;
+end;
+$$;
+
+create or replace function public.admin_listar_repartidores()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_admin() then raise exception 'SIN_PERMISO'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', r.id,
+      'nombre', coalesce(nullif(trim(coalesce(p.nombre, '')), ''), 'Sin nombre'),
+      'correo', u.email,
+      'activo', r.activo,
+      'en_camino', (select count(*) from public.pedidos x where x.repartidor_id = r.id and x.estado = 'en_camino')
+    ) order by r.created_at)
+    from public.repartidores r
+    join public.profiles p on p.id = r.id
+    left join auth.users u on u.id = r.id
+  ), '[]'::jsonb);
+end;
+$$;
+
+-- Cambiar de repartidor un pedido que ya va en camino (ej. si el repartidor no puede continuar).
+create or replace function public.admin_reasignar_repartidor(p_id uuid, p_repartidor uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_admin() then raise exception 'SIN_PERMISO'; end if;
+  if not exists (select 1 from public.repartidores where id = p_repartidor and activo) then raise exception 'REPARTIDOR_REQUERIDO'; end if;
+  update public.pedidos
+  set repartidor_id = p_repartidor,
+      repartidor = coalesce((select nullif(trim(coalesce(nombre, '')), '') from public.profiles where id = p_repartidor), 'Repartidor AKOMO'),
+      updated_at = now()
+  where id = p_id and estado = 'en_camino';
+  if not found then raise exception 'TRANSICION_NO_PERMITIDA'; end if;
+end;
+$$;
+
+revoke all on function public.es_repartidor() from public, anon;
+revoke all on function public.confirmar_entrega(text, uuid, text) from public, anon;
+revoke all on function public.admin_agregar_repartidor(text) from public, anon;
+revoke all on function public.admin_set_repartidor_activo(uuid, boolean) from public, anon;
+revoke all on function public.admin_listar_repartidores() from public, anon;
+revoke all on function public.admin_reasignar_repartidor(uuid, uuid) from public, anon;
+revoke all on function public.crear_qr_entrega() from public, anon, authenticated;
+grant execute on function public.es_repartidor() to authenticated;
+grant execute on function public.confirmar_entrega(text, uuid, text) to authenticated;
+grant execute on function public.admin_agregar_repartidor(text) to authenticated;
+grant execute on function public.admin_set_repartidor_activo(uuid, boolean) to authenticated;
+grant execute on function public.admin_listar_repartidores() to authenticated;
+grant execute on function public.admin_reasignar_repartidor(uuid, uuid) to authenticated;
+grant select on public.repartidores, public.pedido_qr to authenticated;
 
 -- ============ PERMISOS PARA LA WEB (Data API) ============
 -- En proyectos nuevos de Supabase las tablas NO se exponen solas: hay que dar permiso.

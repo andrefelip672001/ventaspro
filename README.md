@@ -74,3 +74,15 @@ Después de ejecutar `supabase/schema.sql` y de registrarte en el sitio, ejecuta
 insert into public.administradores (id) select id from auth.users where email = 'tu@correo.com';
 ```
 Luego, en **Mi cuenta** aparece "Panel AKOMO". Nadie puede hacerse administrador desde la web.
+
+
+## Entregas con repartidor y QR (paso 5)
+
+1. Corre `supabase/schema.sql` completo otra vez en el SQL Editor (es seguro repetirlo).
+2. El repartidor crea su cuenta normal en AKOMO (ingresar → crear cuenta).
+3. En **Panel AKOMO → Repartidores**, el administrador lo agrega con su correo.
+4. Cuando un pedido está "Listo para recoger", en **Pedidos** eliges al repartidor y pulsas "Ya lo recogí · en camino". En ese momento se genera el QR del cliente.
+5. El cliente ve su QR (y un código de 6 dígitos de respaldo) dentro de su pedido.
+6. El repartidor entra a **Cuenta → Mis entregas**, pulsa "Escanear QR del cliente" y la entrega queda confirmada. El QR solo sirve una vez.
+
+Notas: el escáner usa la cámara del celular y necesita HTTPS. El código de 6 dígitos se bloquea tras 5 intentos fallidos (el QR sigue funcionando; el administrador también puede marcar "entregado" a mano).

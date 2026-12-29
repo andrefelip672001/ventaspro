@@ -17,9 +17,11 @@ type Resumen = {
 };
 type Entrega = { direccion: string; referencia: string | null; telefono: string };
 type PedidoAdmin = Pedido & {
+  repartidor_id?: string | null;
   pedido_entrega?: Entrega | Entrega[] | null;
   vendedor?: { nombre: string | null; nombre_tienda: string | null; ciudad: string | null; perfiles_privados?: { telefono: string | null } | { telefono: string | null }[] | null } | null;
 };
+type Rep = { id: string; nombre: string; correo: string | null; activo: boolean; en_camino: number };
 type RetiroAdmin = { id: string; monto: number; cuenta: string; estado: string; created_at: string; profiles?: { nombre: string | null; nombre_tienda: string | null } | null };
 type PagoAdmin = { id: number; monto: number; proveedor: string; referencia: string; estado: string; pedidos?: { numero: number } | { numero: number }[] | null };
 
@@ -30,6 +32,7 @@ const PESTAÑAS = [
   { id: "pedidos", texto: "Pedidos" },
   { id: "retiros", texto: "Retiros" },
   { id: "reembolsos", texto: "Reembolsos" },
+  { id: "repartidores", texto: "Repartidores" },
   { id: "ajustes", texto: "Ajustes" },
 ] as const;
 type Pestaña = (typeof PESTAÑAS)[number]["id"];
@@ -59,6 +62,8 @@ function Panel() {
   const [retiros, setRetiros] = useState<RetiroAdmin[]>([]);
   const [pagos, setPagos] = useState<PagoAdmin[]>([]);
   const [repartidor, setRepartidor] = useState<Record<string, string>>({});
+  const [reps, setReps] = useState<Rep[]>([]);
+  const [correoRep, setCorreoRep] = useState("");
   const [pct, setPct] = useState("");
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
@@ -82,11 +87,13 @@ function Panel() {
       .order("created_at", { ascending: false })
       .limit(100);
     if (estados) q = q.in("estado", estados);
-    const [p, re, pa] = await Promise.all([
+    const [p, re, pa, rp] = await Promise.all([
       q,
       supabase.from("retiros").select("id,monto,cuenta,estado,created_at,profiles(nombre,nombre_tienda)").order("created_at", { ascending: false }).limit(60),
       supabase.from("pagos").select("id,monto,proveedor,referencia,estado,pedidos(numero)").eq("estado", "requiere_reembolso").order("id", { ascending: false }),
+      supabase.rpc("admin_listar_repartidores"),
     ]);
+    setReps((rp.data ?? []) as Rep[]);
     setPedidos((p.data ?? []) as unknown as PedidoAdmin[]);
     setRetiros((re.data ?? []) as unknown as RetiroAdmin[]);
     setPagos((pa.data ?? []) as unknown as PagoAdmin[]);
@@ -110,7 +117,13 @@ function Panel() {
   }
 
   const cambiar = (id: string, estado: EstadoPedido, texto: string) =>
-    ejecutar(() => supabase.rpc("admin_cambiar_estado", { p_id: id, p_estado: estado, p_repartidor: repartidor[id] ?? null }), texto);
+    ejecutar(() => supabase.rpc("admin_cambiar_estado", { p_id: id, p_estado: estado, p_repartidor: repartidor[id] || null }), texto);
+
+  async function agregarRepartidor(e: FormEvent) {
+    e.preventDefault();
+    await ejecutar(() => supabase.rpc("admin_agregar_repartidor", { p_correo: correoRep }), "Repartidor agregado. Ya puede entrar a “Mis entregas” desde su cuenta.");
+    setCorreoRep("");
+  }
 
   async function guardarComision(e: FormEvent) {
     e.preventDefault();
@@ -226,17 +239,34 @@ function Panel() {
                           <div className="flex flex-wrap items-center gap-2">
                             {p.estado === "listo" && (
                               <>
-                                <input
+                                <select
                                   value={repartidor[p.id] ?? ""}
                                   onChange={(e) => setRepartidor((r) => ({ ...r, [p.id]: e.target.value }))}
-                                  placeholder="Repartidor"
-                                  className="min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-brand"
-                                />
-                                <button disabled={trabajando} onClick={() => cambiar(p.id, "en_camino", `Pedido #${p.numero} en camino.`)} className="btn-primary disabled:opacity-60">Ya lo recogí · en camino</button>
+                                  aria-label="Repartidor"
+                                  className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+                                >
+                                  <option value="">Elige repartidor…</option>
+                                  {reps.filter((r) => r.activo).map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                                </select>
+                                <button disabled={trabajando || !repartidor[p.id]} onClick={() => cambiar(p.id, "en_camino", `Pedido #${p.numero} en camino. El cliente ya puede ver su QR.`)} className="btn-primary disabled:opacity-60">Ya lo recogí · en camino</button>
                               </>
                             )}
                             {p.estado === "en_camino" && (
-                              <button disabled={trabajando} onClick={() => cambiar(p.id, "entregado", `Pedido #${p.numero} entregado.`)} className="btn-primary disabled:opacity-60">Marcar entregado</button>
+                              <>
+                                <select
+                                  value={repartidor[p.id] ?? p.repartidor_id ?? ""}
+                                  onChange={(e) => {
+                                    const nuevoRep = e.target.value;
+                                    setRepartidor((r) => ({ ...r, [p.id]: nuevoRep }));
+                                    if (nuevoRep && nuevoRep !== p.repartidor_id) ejecutar(() => supabase.rpc("admin_reasignar_repartidor", { p_id: p.id, p_repartidor: nuevoRep }), `Pedido #${p.numero} reasignado.`);
+                                  }}
+                                  aria-label="Repartidor asignado"
+                                  className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+                                >
+                                  {reps.filter((r) => r.activo || r.id === p.repartidor_id).map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                                </select>
+                                <button disabled={trabajando} onClick={() => confirm("La entrega normal la confirma el repartidor escaneando el QR del cliente. ¿Marcarla entregada a mano?") && cambiar(p.id, "entregado", `Pedido #${p.numero} entregado.`)} className="btn-outline disabled:opacity-60">Marcar entregado (a mano)</button>
+                              </>
                             )}
                             {p.estado === "entregado" && (
                               <button disabled={trabajando} onClick={() => cambiar(p.id, "completado", `Pedido #${p.numero} completado: pago liberado al vendedor.`)} className="btn-primary disabled:opacity-60">Completar y liberar pago</button>
@@ -309,6 +339,38 @@ function Panel() {
                       <span className="block truncate text-xs text-ink-muted">{g.proveedor} · ref. {g.referencia}</span>
                     </span>
                     <button disabled={trabajando} onClick={() => ejecutar(() => supabase.rpc("admin_marcar_reembolsado", { p_pago: g.id }), "Marcado como reembolsado.")} className="btn-primary px-3 py-1.5 text-xs disabled:opacity-60">Ya reembolsé</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+
+        {pestaña === "repartidores" && (
+          <>
+            <form onSubmit={agregarRepartidor} className="mb-4 flex max-w-lg gap-2">
+              <label className="sr-only" htmlFor="correo-rep">Correo del repartidor</label>
+              <input id="correo-rep" type="email" required value={correoRep} onChange={(e) => setCorreoRep(e.target.value)} placeholder="Correo con el que se registró" className="min-w-0 flex-1 rounded-lg border border-line px-3 py-2.5 text-sm outline-none focus:border-brand" />
+              <button type="submit" disabled={trabajando} className="btn-primary disabled:opacity-60">Agregar</button>
+            </form>
+            <p className="mb-3 text-xs text-ink-muted">La persona primero crea su cuenta en AKOMO; luego la agregas aquí con su correo. Verá “Mis entregas” en su cuenta.</p>
+            {reps.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line p-8 text-center text-sm text-ink-muted">Todavía no hay repartidores.</p>
+            ) : (
+              <ul className="space-y-2">
+                {reps.map((r) => (
+                  <li key={r.id} className="flex items-center gap-3 rounded-xl bg-white p-3 text-sm shadow-card">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{r.nombre}</span>
+                      <span className="block truncate text-xs text-ink-muted">{r.correo} · {r.en_camino} en camino</span>
+                    </span>
+                    <button
+                      disabled={trabajando}
+                      onClick={() => ejecutar(() => supabase.rpc("admin_set_repartidor_activo", { p_id: r.id, p_activo: !r.activo }), r.activo ? "Repartidor desactivado." : "Repartidor activado.")}
+                      className={`${r.activo ? "btn-outline" : "btn-primary"} px-3 py-1.5 text-xs disabled:opacity-60`}
+                    >
+                      {r.activo ? "Desactivar" : "Activar"}
+                    </button>
                   </li>
                 ))}
               </ul>

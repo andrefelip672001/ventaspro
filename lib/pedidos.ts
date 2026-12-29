@@ -13,6 +13,7 @@ export type Pedido = {
   comision: number | null;
   neto_vendedor: number | null;
   repartidor: string | null;
+  repartidor_id?: string | null;
   created_at: string;
   pedido_items?: ItemPedido[];
   vendedor?: { nombre: string | null; nombre_tienda: string | null } | null;
@@ -63,7 +64,21 @@ export function mensajeError(e: unknown) {
     ["RETIRO_NO_PENDIENTE", "Ese retiro ya fue resuelto."],
     ["COMISION_INVALIDA", "La comisión debe estar entre 0 y 100."],
     ["PEDIDO_NO_PENDIENTE", "Este pedido ya no está pendiente de pago."],
+    ["REPARTIDOR_REQUERIDO", "Elige un repartidor activo para poner el pedido en camino."],
+    ["USUARIO_NO_ENCONTRADO", "No hay ninguna cuenta con ese correo. La persona debe registrarse primero en AKOMO."],
+    ["NO_REPARTIDOR", "Tu cuenta no es de repartidor."],
   ];
   for (const [k, v] of mapa) if (m.includes(k)) return v;
   return m ? `Algo salió mal: ${m}` : "Algo salió mal. Intenta de nuevo.";
+}
+
+// Resultado de confirmar_entrega: {ok:false, error:'...'} -> mensaje para el repartidor.
+export function errorEntrega(codigo: string) {
+  const mapa: Record<string, string> = {
+    CODIGO_INVALIDO: "El código no es correcto. Pídele al cliente que abra su pedido y revisa el QR o el código.",
+    NO_ASIGNADO: "Este pedido no está asignado a ti. Avisa a AKOMO.",
+    YA_ENTREGADO: "Este pedido ya fue entregado (el QR solo se usa una vez).",
+    DEMASIADOS_INTENTOS: "Demasiados intentos con el código. Escanea el QR del cliente o avisa a AKOMO.",
+  };
+  return mapa[codigo] ?? "No se pudo confirmar la entrega. Intenta de nuevo.";
 }

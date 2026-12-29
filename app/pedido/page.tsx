@@ -7,6 +7,7 @@ import { CheckCircle2, ChevronLeft, MapPin, Package, Phone, ShieldCheck } from "
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Chat } from "@/components/Chat";
+import { QrEntrega } from "@/components/QrEntrega";
 import { EstadoBadge } from "@/components/EstadoBadge";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
@@ -173,7 +174,10 @@ function Detalle() {
               </p>
             )}
             {soyComprador && p.estado === "en_camino" && (
-              <p className="mt-3 text-xs text-ink-muted">Tu pedido va en camino{p.repartidor ? ` con ${p.repartidor}` : ""}.</p>
+              <>
+                <p className="mt-3 text-xs text-ink-muted">Tu pedido va en camino{p.repartidor ? ` con ${p.repartidor}` : ""}.</p>
+                <QrEntrega pedidoId={p.id} repartidor={p.repartidor} />
+              </>
             )}
             {soyComprador && p.estado === "entregado" && (
               <p className="mt-3 text-xs text-ink-muted">Si todo llegó bien, confirma la recepción. Si no lo haces, se confirmará solo a los 3 días.</p>
@@ -224,7 +228,7 @@ function Detalle() {
               <h2 className="mb-2 text-sm font-bold">Entrega</h2>
               <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> <span>{entrega.direccion}{entrega.referencia ? ` · ${entrega.referencia}` : ""}</span></p>
               <p className="mt-1 flex items-center gap-2"><Phone className="h-4 w-4 shrink-0 text-brand" /> {entrega.telefono}</p>
-              <p className="mt-2 text-xs text-ink-muted">Solo tú y AKOMO ven estos datos.</p>
+              <p className="mt-2 text-xs text-ink-muted">Solo tú, AKOMO y el repartidor de tu pedido ven estos datos.</p>
             </section>
           )}
           {!soyComprador && (
